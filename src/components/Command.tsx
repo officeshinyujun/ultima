@@ -9,6 +9,7 @@ import { Input, type InputProps } from '../primitives/Field';
 import { Kbd } from '../primitives/Status';
 import { formatHotkey, useHotkey } from '../hooks/useHotkey';
 import { Menu } from './Menu';
+import { useStrings } from '../i18n';
 
 // ───────────────────────── SearchInput
 export interface SearchInputProps extends Omit<InputProps, 'leadingIcon' | 'trailing'> {
@@ -19,9 +20,10 @@ export interface SearchInputProps extends Omit<InputProps, 'leadingIcon' | 'trai
 
 /** 검색 입력 + 단축키 표시 (Figma: Search Input) */
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
-  { hotkey, onHotkey, placeholder = 'Search…', ...rest },
+  { hotkey, onHotkey, placeholder, ...rest },
   ref,
 ) {
+  const t = useStrings();
   const local = useRef<HTMLInputElement | null>(null);
   useHotkey(hotkey, () => (onHotkey ? onHotkey() : local.current?.focus()));
   return (
@@ -30,7 +32,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
       type="search"
       leadingIcon={<Search />}
       trailing={hotkey ? <Kbd>{formatHotkey(hotkey)}</Kbd> : undefined}
-      placeholder={placeholder}
+      placeholder={placeholder ?? t.searchPlaceholder}
       {...rest}
     />
   );
@@ -58,13 +60,16 @@ export interface CommandMenuProps {
   emptyText?: ReactNode;
   /** 열기 단축키 (기본 "mod+k"). null이면 등록하지 않음 */
   hotkey?: string | null;
+  /** 하단 키 안내. false면 숨김, ReactNode면 그걸로 바꿈 (기본: locale의 이동 · 실행 · 닫기) */
+  footer?: boolean | ReactNode;
 }
 
 /**
  * ⌘K로 여는 빠른 실행 (Figma: Command Menu). 입력하면 걸러지고 ↑ ↓ · Enter로 실행, Esc로 닫힘.
  * 입력은 role="combobox", 목록은 role="listbox" + aria-activedescendant.
  */
-export function CommandMenu({ open, onOpenChange, items, placeholder = '명령이나 파일 이름을 입력하세요…', emptyText = '맞는 항목이 없어요', hotkey = 'mod+k' }: CommandMenuProps) {
+export function CommandMenu({ open, onOpenChange, items, placeholder, emptyText, hotkey = 'mod+k', footer = true }: CommandMenuProps) {
+  const t = useStrings();
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -101,7 +106,7 @@ export function CommandMenu({ open, onOpenChange, items, placeholder = '명령�
   return (
     <Portal>
       <div className="ult-dialog-overlay ult-command-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onOpenChange(false); }}>
-        <div className="ult-command" role="dialog" aria-modal="true" aria-label="명령 메뉴" onKeyDown={onKey}>
+        <div className="ult-command" role="dialog" aria-modal="true" aria-label={t.commandMenu} onKeyDown={onKey}>
           <div className="ult-command__search">
             <Search aria-hidden />
             <input
@@ -113,12 +118,12 @@ export function CommandMenu({ open, onOpenChange, items, placeholder = '명령�
               aria-autocomplete="list"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={placeholder}
+              placeholder={placeholder ?? t.commandPlaceholder}
             />
             <Kbd>esc</Kbd>
           </div>
           <div id={listId} role="listbox" className="ult-command__list">
-            {filtered.length === 0 && <div className="ult-command__empty">{emptyText}</div>}
+            {filtered.length === 0 && <div className="ult-command__empty">{emptyText ?? t.commandEmpty}</div>}
             {filtered.map((it) => {
               const head = it.group && it.group !== lastGroup ? it.group : null;
               lastGroup = it.group;
@@ -144,9 +149,13 @@ export function CommandMenu({ open, onOpenChange, items, placeholder = '명령�
               );
             })}
           </div>
-          <div className="ult-command__footer" aria-hidden>
-            <span><Kbd>↑</Kbd><Kbd>↓</Kbd> 이동</span><span><Kbd>↵</Kbd> 실행</span><span><Kbd>esc</Kbd> 닫기</span>
-          </div>
+          {footer !== false && (
+            <div className="ult-command__footer" aria-hidden>
+              {footer === true ? (
+                <><span><Kbd>↑</Kbd><Kbd>↓</Kbd> {t.commandHintMove}</span><span><Kbd>↵</Kbd> {t.commandHintRun}</span><span><Kbd>esc</Kbd> {t.commandHintClose}</span></>
+              ) : footer}
+            </div>
+          )}
         </div>
       </div>
     </Portal>
@@ -167,7 +176,9 @@ export interface ContextMenuProps {
  * 우클릭 메뉴 (Figma: Context Menu). 마우스 위치에 열리고, 키보드로는 Shift+F10 · 메뉴 키.
  * 항목을 고르거나 바깥을 누르거나 Esc · 스크롤하면 닫힌다.
  */
-export function ContextMenu({ children, content, width = 220, 'aria-label': label = '컨텍스트 메뉴' }: ContextMenuProps) {
+export function ContextMenu({ children, content, width = 220, 'aria-label': labelProp }: ContextMenuProps) {
+  const t = useStrings();
+  const label = labelProp ?? t.contextMenu;
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const target = useRef<HTMLElement | null>(null);
   const menu = useRef<HTMLDivElement | null>(null);
@@ -217,7 +228,7 @@ export function ContextMenu({ children, content, width = 220, 'aria-label': labe
             width={width}
             className="ult-floating"
             style={{ left: pos.x, top: pos.y }}
-            onClick={(e) => { const it = (e.target as HTMLElement).closest('[role^="menuitem"]') as HTMLButtonElement | null; if (it && !it.disabled) close(); }}
+            onClick={(e) => { const it = (e.target as HTMLElement).closest('[role^="menuitem"]') as HTMLButtonElement | null; if (it && !it.disabled && !it.hasAttribute('aria-haspopup')) close(); }}
             onKeyDown={(e) => { if (e.key === 'Tab') { e.preventDefault(); close(); } }}
           >
             {content}

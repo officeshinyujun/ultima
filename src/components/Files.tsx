@@ -4,6 +4,7 @@ import { cx } from '../utils/cx';
 import { IconButton } from '../primitives/Button';
 import { FileIcon, formatBytes } from '../primitives/FileIcon';
 import { Progress } from '../primitives/Status';
+import { useStrings } from '../i18n';
 
 const sizeText = (size?: number | string) => (typeof size === 'number' ? formatBytes(size) : size);
 
@@ -21,6 +22,7 @@ export interface FileChipProps {
 
 /** 첨부된 파일 하나 (Figma: File Chip) */
 export function FileChip({ name, size, onRemove, onClick, className }: FileChipProps) {
+  const t = useStrings();
   const body = (
     <>
       <FileIcon name={name} size="sm" />
@@ -33,7 +35,7 @@ export function FileChip({ name, size, onRemove, onClick, className }: FileChipP
   return (
     <span className={cx('ult-file-chip', className)} data-clickable={onClick ? true : undefined}>
       {onClick ? <button type="button" className="ult-file-chip__main" onClick={onClick}>{body}</button> : <span className="ult-file-chip__main">{body}</span>}
-      {onRemove && <IconButton size="sm" icon={<X />} aria-label={`${name} 지우기`} onClick={onRemove} />}
+      {onRemove && <IconButton size="sm" icon={<X />} aria-label={t.removeItem(name)} onClick={onRemove} />}
     </span>
   );
 }
@@ -68,6 +70,7 @@ function accepts(file: File, accept?: string) {
 export function Dropzone({ onFiles, onReject, accept, multiple = true, maxSize, disabled, title, hint, className }: DropzoneProps) {
   const input = useRef<HTMLInputElement>(null);
   const [active, setActive] = useState(false);
+  const t = useStrings();
   const depth = useRef(0);
   const hintId = useId();
 
@@ -107,7 +110,7 @@ export function Dropzone({ onFiles, onReject, accept, multiple = true, maxSize, 
       onDrop={(e) => drag(e, 'drop')}
     >
       <span className="ult-dropzone__tile" aria-hidden>{active ? <Upload /> : <CloudUpload />}</span>
-      <span className="ult-dropzone__title">{active ? '놓으면 바로 올라가요' : title ?? '파일을 끌어다 놓거나 찾아보기'}</span>
+      <span className="ult-dropzone__title">{active ? t.dropzoneActive : title ?? t.dropzoneTitle}</span>
       {hint && <span id={hintId} className="ult-dropzone__hint">{hint}</span>}
       <input ref={input} type="file" hidden accept={accept} multiple={multiple} disabled={disabled} onChange={(e) => { take(e.target.files); e.target.value = ''; }} />
     </div>
@@ -133,21 +136,22 @@ export interface UploadItemProps {
 /** 올리는 중 · 완료 · 실패 한 줄 (Figma: Upload Item) */
 export function UploadItem({ name, size, progress = 0, status, error, onCancel, onRetry, onMore, className }: UploadItemProps) {
   const done = size !== undefined ? formatBytes((size * progress) / 100) : undefined;
+  const t = useStrings();
   return (
     <div className={cx('ult-upload-item', className)} data-status={status}>
       <FileIcon name={name} size="md" />
       <div className="ult-upload-item__text">
         <span className="ult-upload-item__name">{name}</span>
-        {status === 'uploading' && <Progress value={progress} label={`${name} 업로드`} />}
+        {status === 'uploading' && <Progress value={progress} label={t.uploadName(name)} />}
         <span className="ult-upload-item__meta" role={status === 'error' ? 'alert' : undefined}>
           {status === 'uploading' && `${Math.round(progress)}%${size !== undefined ? ` · ${done} / ${formatBytes(size)}` : ''}`}
-          {status === 'done' && <><CircleCheck aria-hidden />{size !== undefined ? `${formatBytes(size)} · ` : ''}올림</>}
-          {status === 'error' && (error ?? '올리지 못했어요 — 다시 시도하세요')}
+          {status === 'done' && <><CircleCheck aria-hidden />{size !== undefined ? `${formatBytes(size)} · ` : ''}{t.uploaded}</>}
+          {status === 'error' && (error ?? t.uploadFailed)}
         </span>
       </div>
-      {status === 'uploading' && onCancel && <IconButton size="sm" icon={<X />} aria-label={`${name} 올리기 취소`} onClick={onCancel} />}
-      {status === 'error' && onRetry && <IconButton size="sm" icon={<RotateCw />} aria-label={`${name} 다시 올리기`} onClick={onRetry} />}
-      {status === 'done' && onMore && <IconButton size="sm" icon={<MoreHorizontal />} aria-label={`${name} 더 보기`} onClick={onMore} />}
+      {status === 'uploading' && onCancel && <IconButton size="sm" icon={<X />} aria-label={t.cancelUpload(name)} onClick={onCancel} />}
+      {status === 'error' && onRetry && <IconButton size="sm" icon={<RotateCw />} aria-label={t.retryUpload(name)} onClick={onRetry} />}
+      {status === 'done' && onMore && <IconButton size="sm" icon={<MoreHorizontal />} aria-label={t.more(name)} onClick={onMore} />}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { cx } from '../utils/cx';
 import { mergeRefs, Portal, useAnchoredPosition, useControllable } from '../utils/overlay';
 import { Tag } from '../primitives/Badge';
 import { IconButton } from '../primitives/Button';
+import { useStrings } from '../i18n';
 
 export interface PickerOption {
   value: string;
@@ -98,6 +99,7 @@ interface ListboxProps {
 }
 
 function Listbox({ id, open, options, active, isSelected, onPick, onHover, floating, pos, width, multiple, emptyText, label }: ListboxProps) {
+  const t = useStrings();
   // 키보드로 옮긴 항목이 보이도록
   useEffect(() => {
     if (!open || active < 0) return;
@@ -117,7 +119,7 @@ function Listbox({ id, open, options, active, isSelected, onPick, onHover, float
         style={{ left: pos.x, top: pos.y, width }}
         onMouseDown={(e) => e.preventDefault() /* 포커스는 필드에 남긴다 */}
       >
-        {options.length === 0 && <div className="ult-listbox__empty" role="presentation">{emptyText ?? '결과 없음'}</div>}
+        {options.length === 0 && <div className="ult-listbox__empty" role="presentation">{emptyText ?? t.noResults}</div>}
         {options.map((o, i) => {
           const sel = isSelected(o);
           return (
@@ -183,9 +185,11 @@ export interface SelectMenuProps extends FieldBase {
  * ↑ ↓ Home End 이동 · Enter/Space 선택 · Esc 닫기 · 글자로 바로 찾기. 포커스는 트리거에 남고 aria-activedescendant로 알린다.
  */
 export const SelectMenu = forwardRef<HTMLButtonElement, SelectMenuProps>(function SelectMenu(
-  { options, value, defaultValue = null, onChange, placeholder = '선택', size = 'md', invalid, disabled, id, className, listLabel, ...aria },
+  { options, value, defaultValue = null, onChange, placeholder: placeholderProp, size = 'md', invalid, disabled, id, className, listLabel, ...aria },
   ref,
 ) {
+  const t = useStrings();
+  const placeholder = placeholderProp ?? t.select;
   const [sel, setSel] = useControllable<string | null>(value, defaultValue, undefined);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -271,12 +275,14 @@ const defaultFilter = (o: PickerOption, q: string) => {
  * ↑ ↓ 이동 · Enter 선택 · Esc 닫기(닫혀 있으면 입력 지우기).
  */
 export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Combobox(
-  { options, value, defaultValue = null, onChange, placeholder = '검색해서 선택', emptyText, filter = defaultFilter, size = 'md', invalid, disabled, id, className, ...aria },
+  { options, value, defaultValue = null, onChange, placeholder: placeholderProp, emptyText, filter = defaultFilter, size = 'md', invalid, disabled, id, className, ...aria },
   ref,
 ) {
   const [sel, setSel] = useControllable<string | null>(value, defaultValue, undefined);
   const current = options.find((o) => o.value === sel);
   const [text, setText] = useState(current?.label ?? '');
+  const t = useStrings();
+  const placeholder = placeholderProp ?? t.searchToSelect;
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -365,9 +371,11 @@ export interface MultiSelectProps extends FieldBase {
  * Enter/Space로 켜고 끄며 목록은 열린 채로 남는다. 닫힌 상태에서 Backspace는 마지막 태그를 지운다.
  */
 export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(function MultiSelect(
-  { options, value, defaultValue = [], onChange, placeholder = '선택', size = 'md', invalid, disabled, id, className, listLabel, ...aria },
+  { options, value, defaultValue = [], onChange, placeholder: placeholderProp, size = 'md', invalid, disabled, id, className, listLabel, ...aria },
   ref,
 ) {
+  const t = useStrings();
+  const placeholder = placeholderProp ?? t.select;
   const [sel, setSel] = useControllable<string[]>(value, defaultValue, onChange);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -395,7 +403,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(funct
       data-invalid={invalid || undefined} data-disabled={disabled || undefined}
       onMouseDown={(e) => { if (!inField(e)) return; if (!(e.target as HTMLElement).closest('.ult-tag__remove, button')) { e.preventDefault(); btn.current?.focus(); if (!disabled) (open ? setOpen(false) : show()); } }}>
       {chosen.map((o) => (
-        <Tag key={o.value} dot={false} removeLabel={`${o.label} 지우기`} onRemove={disabled ? undefined : () => { toggle(o); btn.current?.focus(); }}>{o.label}</Tag>
+        <Tag key={o.value} dot={false} removeLabel={t.removeItem(o.label)} onRemove={disabled ? undefined : () => { toggle(o); btn.current?.focus(); }}>{o.label}</Tag>
       ))}
       <button
         ref={mergeRefs(btn, ref)}
@@ -403,6 +411,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(funct
         type="button"
         role="combobox"
         className="ult-tagfield__control ult-multiselect__button"
+        data-filled={chosen.length > 0 || undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? lid : undefined}
@@ -413,7 +422,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(funct
         onKeyDown={onKey}
         {...aria}
       >
-        {chosen.length === 0 ? <span className="ult-select__value" data-placeholder>{placeholder}</span> : <span className="ult-visually-hidden">{chosen.length}개 선택됨</span>}
+        {chosen.length === 0 ? <span className="ult-select__value" data-placeholder>{placeholder}</span> : <span className="ult-visually-hidden">{t.selectedCount(chosen.length)}</span>}
       </button>
       {open ? <ChevronUp className="ult-select__chevron" aria-hidden /> : <ChevronDown className="ult-select__chevron" aria-hidden />}
       <Listbox id={lid} open={open} options={options} active={active} floating={floating} pos={pos} width={width} multiple
@@ -437,10 +446,12 @@ export interface TagInputProps extends FieldBase {
  * 글자를 태그로 (Figma: Tag Input). Enter · 쉼표로 추가, 빈 입력에서 Backspace는 마지막 태그 삭제, 같은 태그는 무시.
  */
 export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(function TagInput(
-  { value, defaultValue = [], onChange, placeholder = '입력 후 Enter', transform, size = 'md', invalid, disabled, id, className, ...aria },
+  { value, defaultValue = [], onChange, placeholder: placeholderProp, transform, size = 'md', invalid, disabled, id, className, ...aria },
   ref,
 ) {
   const [tags, setTags] = useControllable<string[]>(value, defaultValue, onChange);
+  const strings = useStrings();
+  const placeholder = placeholderProp ?? strings.typeAndEnter;
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement | null>(null);
   const add = (raw: string) => {
@@ -452,7 +463,7 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(function Tag
     <div className={cx('ult-tagfield', 'ult-taginput', className)} data-size={size} data-invalid={invalid || undefined} data-disabled={disabled || undefined}
       onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); input.current?.focus(); } }}>
       {tags.map((t) => (
-        <Tag key={t} dot={false} removeLabel={`${t} 지우기`} onRemove={disabled ? undefined : () => { setTags(tags.filter((x) => x !== t)); input.current?.focus(); }}>{t}</Tag>
+        <Tag key={t} dot={false} removeLabel={strings.removeItem(t)} onRemove={disabled ? undefined : () => { setTags(tags.filter((x) => x !== t)); input.current?.focus(); }}>{t}</Tag>
       ))}
       <input
         ref={mergeRefs(input, ref)}
@@ -498,9 +509,10 @@ export interface NumberStepperProps extends FieldBase {
  */
 export const NumberStepper = forwardRef<HTMLInputElement, NumberStepperProps>(function NumberStepper(
   { value, defaultValue = 0, onChange, min = -Infinity, max = Infinity, step: stepBy = 1, width = 120, size = 'md', invalid, disabled, id, className,
-    decrementLabel = '줄이기', incrementLabel = '늘리기', ...aria },
+    decrementLabel, incrementLabel, ...aria },
   ref,
 ) {
+  const t = useStrings();
   const [num, setNum] = useControllable<number>(value, defaultValue, onChange);
   const [draft, setDraft] = useState<string | null>(null);
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
@@ -514,7 +526,7 @@ export const NumberStepper = forwardRef<HTMLInputElement, NumberStepperProps>(fu
   };
   return (
     <div className={cx('ult-input', 'ult-number', className)} data-size={size} data-invalid={invalid || undefined} data-disabled={disabled || undefined} style={{ width }}>
-      <IconButton className="ult-number__btn" icon={<Minus />} aria-label={decrementLabel} tabIndex={-1}
+      <IconButton className="ult-number__btn" icon={<Minus />} aria-label={decrementLabel ?? t.decrement} tabIndex={-1}
         disabled={disabled || num <= min} onMouseDown={(e) => e.preventDefault()} onClick={() => set(num - stepBy)} />
       <input
         ref={ref}
@@ -539,7 +551,7 @@ export const NumberStepper = forwardRef<HTMLInputElement, NumberStepperProps>(fu
           else if (e.key === 'Enter') commit();
         }}
       />
-      <IconButton className="ult-number__btn" icon={<Plus />} aria-label={incrementLabel} tabIndex={-1}
+      <IconButton className="ult-number__btn" icon={<Plus />} aria-label={incrementLabel ?? t.increment} tabIndex={-1}
         disabled={disabled || num >= max} onMouseDown={(e) => e.preventDefault()} onClick={() => set(num + stepBy)} />
     </div>
   );

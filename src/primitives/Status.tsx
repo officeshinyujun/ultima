@@ -1,5 +1,6 @@
 import { forwardRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { cx } from '../utils/cx';
+import { useStrings } from '../i18n';
 
 // ───────────────────────── Kbd
 /** 키보드 단축키 표시 (Figma: Kbd). 높이 20, radius/xs */
@@ -16,9 +17,10 @@ export interface SpinnerProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 /** 로딩 표시 (Figma: Spinner). 트랙 border/default + 호 icon/primary */
-export function Spinner({ size = 'md', label = '불러오는 중', className, ...rest }: SpinnerProps) {
+export function Spinner({ size = 'md', label, className, ...rest }: SpinnerProps) {
+  const t = useStrings();
   return (
-    <span role="status" aria-label={label} className={cx('ult-spinner', className)} data-size={size} {...rest}>
+    <span role="status" aria-label={label ?? t.loading} className={cx('ult-spinner', className)} data-size={size} {...rest}>
       <svg viewBox="0 0 24 24" aria-hidden>
         <circle cx="12" cy="12" r="10" className="ult-spinner__track" />
         <circle cx="12" cy="12" r="10" className="ult-spinner__arc" />

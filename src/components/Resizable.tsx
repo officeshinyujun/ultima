@@ -3,6 +3,7 @@ import {
   type HTMLAttributes, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode,
 } from 'react';
 import { cx } from '../utils/cx';
+import { useStrings } from '../i18n';
 
 interface PanelSpec { defaultSize: number; minSize: number; maxSize: number }
 interface Ctx {
@@ -116,7 +117,9 @@ export interface ResizeHandleProps extends HTMLAttributes<HTMLDivElement> {
  * 손잡이 (Figma: Resizable · Handle). 보이는 선 1px border/subtle, 잡는 영역 8.
  * Hover · 드래그 · 포커스 = 2px border/focus. role="separator" + aria-valuenow(앞 패널 %).
  */
-export function ResizeHandle({ className, 'aria-label': label = '크기 조절', ...rest }: ResizeHandleProps) {
+export function ResizeHandle({ className, 'aria-label': labelProp, ...rest }: ResizeHandleProps) {
+  const t = useStrings();
+  const label = labelProp ?? t.resize;
   const ctx = useContext(PanelsCtx);
   const k = (rest as { __index?: number }).__index ?? 0;
   delete (rest as { __index?: number }).__index;

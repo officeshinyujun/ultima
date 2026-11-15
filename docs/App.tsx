@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Moon, Search, Sun } from 'lucide-react';
-import { Badge, IconButton, Inline, Input, Stack, Tag, Text } from 'ultima-ds';
+import { Badge, IconButton, Inline, Input, Stack, Tag, Text, highlight } from 'ultima-ds';
 import { GROUP_ORDER, PAGES, byId, ordered, type DocPage } from './registry';
 
 // ───────────────────────────────────────── 해시 라우팅: #/ · #/library · #/c/<id>
@@ -102,11 +102,12 @@ function Library() {
 }
 
 // ───────────────────────────────────────── 컴포넌트 페이지
-function CodeBlock({ code }: { code: string }) {
+function CodeBlock({ code, language = 'tsx' }: { code: string; language?: string }) {
   const [done, setDone] = useState(false);
+  const lines = highlight(code, language);
   return (
     <div className="docs-code">
-      <pre><code>{code}</code></pre>
+      <pre><code>{lines.map((l, i) => <span key={i}>{l.map((t, k) => (t.kind === 'plain' ? t.text : <span key={k} className={`ult-tok ult-tok--${t.kind}`}>{t.text}</span>))}{i < lines.length - 1 ? '\n' : ''}</span>)}</code></pre>
       <IconButton
         size="sm" aria-label="코드 복사" icon={done ? <Check /> : <Copy />}
         onClick={() => { navigator.clipboard?.writeText(code).then(() => { setDone(true); setTimeout(() => setDone(false), 1200); }); }}
@@ -177,7 +178,7 @@ function Intro({ embedded = false }: { embedded?: boolean }) {
     <Stack gap={24}>
       <section>
         <h2 className="docs-h2">설치</h2>
-        <CodeBlock code={`npm i ultima-ds lucide-react wanted-sans`} />
+        <CodeBlock language="bash" code={`npm i ultima-ds lucide-react wanted-sans`} />
       </section>
       <section>
         <h2 className="docs-h2">시작하기</h2>
@@ -213,6 +214,18 @@ function Intro({ embedded = false }: { embedded?: boolean }) {
 }
 
 const ROADMAP: { stage: string; tone: 'brand' | 'info' | 'neutral' | 'success'; why: string; items: [string, string, string][] }[] = [
+  {
+    stage: '8단계 · 완료', tone: 'success',
+    why: '실제 앱(egui · 웹)에서 Ultima를 쓰다가 빠져서 따로 만들던 것. Rust(ultima-egui)에도 같은 이름 · 모양으로 들어가요.',
+    items: [
+      ['DragValue', '텍스트 입력', '끌어서 값 조절, Shift ×10 · Alt ×0.1, 클릭하면 입력'],
+      ['Window', '메뉴 & 오버레이', '모달 아닌 도구 창, 끌어 옮기기 · 크기 조절, 누른 창이 맨 앞'],
+      ['SubMenu', '메뉴 & 오버레이', 'Menu · DropdownMenu · ContextMenu 안, hover 150ms · → ←'],
+      ['ColorPicker', '선택 컨트롤', '채도/명도 · 색상 · 투명도, HEX 입력, 견본'],
+      ['LocaleProvider · en', '시작하기', '부품 안 기본 문구를 영어 · 일부만 바꾸기'],
+      ['ref · id로 포커스', '텍스트 입력', '모든 입력이 실제 <input>에 ref · id를 넘김'],
+    ],
+  },
   {
     stage: '7단계 · 완료', tone: 'success',
     why: '다른 디자인 시스템(shadcn/ui · Mantine · Carbon · Atlassian)에는 있고 Ultima에 없던 것. Figma 일곱째 줄과 같은 수치예요 — 템플릿 › Knowledge Base도 DataTable · Resizable로 바꿨어요.',

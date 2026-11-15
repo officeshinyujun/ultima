@@ -4,6 +4,7 @@ import {
 } from 'react';
 import { cx } from '../utils/cx';
 import { mergeRefs, useControllable } from '../utils/overlay';
+import { useStrings } from '../i18n';
 
 export type SliderMark = number | { value: number; label: ReactNode };
 
@@ -71,6 +72,7 @@ const SliderCore = forwardRef<HTMLDivElement, CoreProps>(function SliderCore(
   ref,
 ) {
   const control = useRef<HTMLDivElement | null>(null);
+  const t = useStrings();
   const thumbs = useRef<(HTMLDivElement | null)[]>([]);
   const [drag, setDrag] = useState<number | null>(null);
   const range = max - min || 1;
@@ -150,7 +152,7 @@ const SliderCore = forwardRef<HTMLDivElement, CoreProps>(function SliderCore(
           <div className="ult-slider__track"><div className="ult-slider__fill" style={fillStyle} /></div>
           {values.map((v, i) => {
             const label = range2
-              ? [aria['aria-label'], thumbLabels?.[i] ?? (i === 0 ? '최솟값' : '최댓값')].filter(Boolean).join(' ')
+              ? [aria['aria-label'], thumbLabels?.[i] ?? (i === 0 ? t.minValue : t.maxValue)].filter(Boolean).join(' ')
               : aria['aria-label'];
             return (
               <div

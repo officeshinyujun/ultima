@@ -4,6 +4,7 @@ import {
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import { cx } from '../utils/cx';
 import { useControllable } from '../utils/overlay';
+import { useStrings } from '../i18n';
 
 // ───────────────────────── InputGroup
 export interface InputGroupProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
@@ -73,6 +74,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
   ref,
 ) {
   const [show, setShow] = useState(false);
+  const t = useStrings();
   return (
     <InputGroup
       ref={ref}
@@ -80,7 +82,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(fu
       autoComplete={autoComplete}
       leadingIcon={lockIcon ? <Lock /> : undefined}
       action={
-        <InputGroupButton icon={show ? <EyeOff /> : <Eye />} aria-label={show ? '비밀번호 숨기기' : '비밀번호 보기'}
+        <InputGroupButton icon={show ? <EyeOff /> : <Eye />} aria-label={show ? t.hidePassword : t.showPassword}
           aria-pressed={show} disabled={rest.disabled} onClick={() => setShow(!show)} />
       }
       {...rest}
@@ -115,8 +117,10 @@ export interface OtpInputProps {
  */
 export function OtpInput({
   length = 6, value, defaultValue = '', onChange, onComplete, groupSize = 3, numeric = true, invalid, disabled, autoFocus,
-  'aria-label': label = '인증 코드', 'aria-describedby': describedBy, className,
+  'aria-label': labelProp, 'aria-describedby': describedBy, className,
 }: OtpInputProps) {
+  const t = useStrings();
+  const label = labelProp ?? t.otpCode;
   const [code, setCode] = useControllable(value, defaultValue, onChange);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const chars = Array.from({ length }, (_, i) => code[i] ?? '');
@@ -164,7 +168,7 @@ export function OtpInput({
         autoFocus={autoFocus && i === 0}
         maxLength={length}
         disabled={disabled}
-        aria-label={`${label} ${i + 1}번째 자리`}
+        aria-label={t.otpDigit(label, i + 1)}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         onFocus={(e) => e.currentTarget.select()}

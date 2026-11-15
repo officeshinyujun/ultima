@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { cx } from '../utils/cx';
 import { focusables, Portal } from '../utils/overlay';
 import { IconButton } from '../primitives/Button';
+import { useStrings } from '../i18n';
 
 export interface DrawerProps {
   open: boolean;
@@ -30,8 +31,9 @@ export interface DrawerProps {
  * 닫으면 연 요소로 포커스를 돌려준다. 열 때 200ms 슬라이드 (reduced-motion이면 없음).
  */
 export function Drawer({
-  open, onOpenChange, title, description, children, footer, side = 'right', size = 'md', dismissible = true, closeLabel = '닫기', initialFocus, className,
+  open, onOpenChange, title, description, children, footer, side = 'right', size = 'md', dismissible = true, closeLabel, initialFocus, className,
 }: DrawerProps) {
+  const t = useStrings();
   const panel = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const descId = useId();
@@ -80,7 +82,7 @@ export function Drawer({
         >
           <div className="ult-drawer__header">
             <h2 id={titleId} className="ult-drawer__title">{title}</h2>
-            <IconButton className="ult-drawer__close" size="sm" icon={<X />} aria-label={closeLabel} onClick={() => onOpenChange(false)} />
+            <IconButton className="ult-drawer__close" size="sm" icon={<X />} aria-label={closeLabel ?? t.close} onClick={() => onOpenChange(false)} />
           </div>
           <div className="ult-drawer__body">
             {description && <p id={descId} className="ult-drawer__desc">{description}</p>}

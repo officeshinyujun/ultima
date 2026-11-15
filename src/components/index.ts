@@ -65,3 +65,12 @@ export { Timeline, TimelineItem } from './Timeline';
 export type { TimelineProps, TimelineItemProps } from './Timeline';
 export { InlineEdit } from './InlineEdit';
 export type { InlineEditProps } from './InlineEdit';
+// 8단계
+export { SubMenu } from './Menu';
+export type { SubMenuProps } from './Menu';
+export { DragValue } from './DragValue';
+export type { DragValueProps } from './DragValue';
+export { Window } from './Window';
+export type { WindowProps, WindowPosition } from './Window';
+export { ColorPicker } from './ColorPicker';
+export type { ColorPickerProps } from './ColorPicker';

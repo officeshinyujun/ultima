@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cx } from '../utils/cx';
 import { Portal, useAnchoredPosition, useControllable } from '../utils/overlay';
 import { IconButton } from '../primitives/Button';
+import { useStrings } from '../i18n';
 
 // ───────────────────────── 날짜 계산 (라이브러리 없이, 로컬 날짜만)
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -17,8 +18,6 @@ const sameMonth = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a
 const key = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const pad = (n: number) => String(n).padStart(2, '0');
 
-const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
-const WEEK_FULL = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 
 /** "2026. 11. 15" */
 export function formatDate(d: Date) { return `${d.getFullYear()}. ${pad(d.getMonth() + 1)}. ${pad(d.getDate())}`; }
@@ -69,6 +68,7 @@ export function Calendar(props: CalendarProps) {
   const { min, max, isDateDisabled, defaultMonth, today: todayProp, className, autoFocus } = props;
   const today = startOfDay(todayProp ?? new Date());
   const isRange = props.mode === 'range';
+  const t = useStrings();
   const [single, setSingle] = useControllable<Date | null>(
     isRange ? undefined : (props as CalendarSingleProps).value,
     isRange ? null : ((props as CalendarSingleProps).defaultValue ?? null),
@@ -142,14 +142,14 @@ export function Calendar(props: CalendarProps) {
   return (
     <div className={cx('ult-calendar', className)}>
       <div className="ult-calendar__header">
-        <span id={labelId} className="ult-calendar__title" aria-live="polite">{month.getFullYear()}년 {month.getMonth() + 1}월</span>
-        <IconButton size="sm" icon={<ChevronLeft />} aria-label="이전 달" onClick={() => shiftMonth(-1)} />
-        <IconButton size="sm" icon={<ChevronRight />} aria-label="다음 달" onClick={() => shiftMonth(1)} />
+        <span id={labelId} className="ult-calendar__title" aria-live="polite">{t.monthTitle(month.getFullYear(), month.getMonth() + 1)}</span>
+        <IconButton size="sm" icon={<ChevronLeft />} aria-label={t.previousMonth} onClick={() => shiftMonth(-1)} />
+        <IconButton size="sm" icon={<ChevronRight />} aria-label={t.nextMonth} onClick={() => shiftMonth(1)} />
       </div>
       <table ref={grid} role="grid" className="ult-calendar__grid" aria-labelledby={labelId} aria-label={props['aria-label']} onKeyDown={onKey}
         onMouseLeave={() => setHover(null)}>
         <thead>
-          <tr>{WEEK.map((w, i) => <th key={w} scope="col" abbr={WEEK_FULL[i]} className="ult-calendar__weekday">{w}</th>)}</tr>
+          <tr>{t.weekdaysShort.map((w, i) => <th key={i} scope="col" abbr={t.weekdaysLong[i]} className="ult-calendar__weekday">{w}</th>)}</tr>
         </thead>
         <tbody>
           {Array.from({ length: 6 }, (_, r) => (
@@ -172,7 +172,7 @@ export function Calendar(props: CalendarProps) {
                       data-outside={!sameMonth(d, month) || undefined}
                       tabIndex={sameDay(d, tabDate) ? 0 : -1}
                       disabled={off}
-                      aria-label={`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEK_FULL[d.getDay()]}${sameDay(d, today) ? ', 오늘' : ''}`}
+                      aria-label={t.dateLabel(d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getDay(), sameDay(d, today))}
                       aria-current={sameDay(d, today) ? 'date' : undefined}
                       onClick={() => pick(d)}
                       onMouseEnter={() => setHover(d)}
@@ -225,8 +225,10 @@ export type DatePickerProps = DatePickerSingleProps | DatePickerRangeProps;
  * 하루를 고르면(range는 끝까지 고르면) 닫히고 트리거로 포커스가 돌아온다. Esc · 바깥 클릭으로 닫힘.
  */
 export function DatePicker(props: DatePickerProps) {
-  const { size = 'md', invalid, disabled, placeholder = '날짜 선택', min, max, isDateDisabled, today, id, className } = props;
+  const { size = 'md', invalid, disabled, placeholder: placeholderProp, min, max, isDateDisabled, today, id, className } = props;
   const isRange = props.mode === 'range';
+  const t = useStrings();
+  const placeholder = placeholderProp ?? (isRange ? t.pickRange : t.pickDate);
   const [single, setSingle] = useControllable<Date | null>(
     isRange ? undefined : (props as DatePickerSingleProps).value,
     isRange ? null : ((props as DatePickerSingleProps).defaultValue ?? null),
@@ -284,7 +286,7 @@ export function DatePicker(props: DatePickerProps) {
       </button>
       {open && (
         <Portal>
-          <div ref={floating} id={pid} role="dialog" aria-label={isRange ? '기간 선택' : '날짜 선택'} className="ult-popover ult-datepicker__panel"
+          <div ref={floating} id={pid} role="dialog" aria-label={isRange ? t.pickRange : t.pickDate} className="ult-popover ult-datepicker__panel"
             data-side={pos.placement.split('-')[0]} style={{ left: pos.x, top: pos.y }}
             onKeyDown={(e) => { if (e.key === 'Tab') { e.preventDefault(); /* 패널 안에서만 돈다 */ const f = Array.from(floating.current?.querySelectorAll<HTMLElement>('button:not(:disabled)[tabindex="0"], .ult-icon-button') ?? []); const i = f.indexOf(document.activeElement as HTMLElement); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus(); } }}>
             {isRange ? (

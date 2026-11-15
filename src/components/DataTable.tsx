@@ -9,6 +9,7 @@ import { DropdownMenu } from './Popover';
 import { MenuItem } from './Menu';
 import { Pagination } from './Pagination';
 import { EmptyState } from './EmptyState';
+import { useStrings } from '../i18n';
 
 export interface DataTableColumn<T> {
   id: string;
@@ -77,10 +78,11 @@ export interface DataTableProps<T> {
  */
 export function DataTable<T>({
   data, columns, getRowId, caption, selectable = true, selected, defaultSelected = [], onSelectedChange, rowLabel,
-  batchActions, rowActions, onRowClick, activeRowId, searchText, searchPlaceholder = '검색…', columnToggle = true, toolbarEnd,
-  sort, defaultSort = null, onSortChange, pageSize = 10, emptyTitle = '결과 없음', emptyDescription = '검색어나 필터를 바꿔 보세요.', className,
+  batchActions, rowActions, onRowClick, activeRowId, searchText, searchPlaceholder, columnToggle = true, toolbarEnd,
+  sort, defaultSort = null, onSortChange, pageSize = 10, emptyTitle, emptyDescription, className,
 }: DataTableProps<T>) {
   const [sel, setSel] = useControllable<string[]>(selected, defaultSelected, onSelectedChange);
+  const t = useStrings();
   const [srt, setSrt] = useControllable<DataTableSort | null>(sort, defaultSort, onSortChange);
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -129,20 +131,20 @@ export function DataTable<T>({
   return (
     <div className={cx('ult-datatable', className)}>
       {selectable && sel.length > 0 ? (
-        <div className="ult-datatable__batch" role="region" aria-label="일괄 작업">
-          <span className="ult-datatable__count" aria-live="polite">{sel.length}개 선택됨</span>
+        <div className="ult-datatable__batch" role="region" aria-label={t.batchActions}>
+          <span className="ult-datatable__count" aria-live="polite">{t.selectedCount(sel.length)}</span>
           {batchActions?.(sel, clear)}
           <span className="ult-datatable__spacer" />
-          <Button size="sm" variant="ghost" onClick={clear}>선택 해제</Button>
+          <Button size="sm" variant="ghost" onClick={clear}>{t.clearSelection}</Button>
         </div>
       ) : hasToolbar && (
         <div className="ult-datatable__toolbar">
-          {searchText && <SearchInput className="ult-datatable__search" placeholder={searchPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={`${caption} 검색`} />}
+          {searchText && <SearchInput className="ult-datatable__search" placeholder={searchPlaceholder ?? t.searchPlaceholder} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={`${caption} 검색`} />}
           <span className="ult-datatable__spacer" />
           {toolbarEnd}
           {columnToggle && (
-            <DropdownMenu aria-label="열 보이기" placement="bottom-end" width={200}
-              trigger={<Button size="sm" variant="secondary" leadingIcon={<Columns3 />}>열</Button>}>
+            <DropdownMenu aria-label={t.columnsMenu} placement="bottom-end" width={200}
+              trigger={<Button size="sm" variant="secondary" leadingIcon={<Columns3 />}>{t.columns}</Button>}>
               {columns.filter((c) => c.hideable !== false).map((c) => (
                 <MenuItem key={c.id} selected={!hidden.includes(c.id)}
                   disabled={!hidden.includes(c.id) && visible.length <= 1}
@@ -159,7 +161,7 @@ export function DataTable<T>({
             <tr>
               {selectable && (
                 <th scope="col" className="ult-table__th ult-datatable__select">
-                  <Checkbox aria-label="전체 선택" checked={all} indeterminate={some} onChange={toggleAll} disabled={ids.length === 0} />
+                  <Checkbox aria-label={t.selectAll} checked={all} indeterminate={some} onChange={toggleAll} disabled={ids.length === 0} />
                 </th>
               )}
               {visible.map((c) => {
@@ -175,14 +177,14 @@ export function DataTable<T>({
                   </th>
                 );
               })}
-              {rowActions && <th scope="col" className="ult-table__th ult-datatable__actions"><span className="ult-visually-hidden">행 메뉴</span></th>}
+              {rowActions && <th scope="col" className="ult-table__th ult-datatable__actions"><span className="ult-visually-hidden">{t.rowActions}</span></th>}
             </tr>
           </thead>
           <tbody>
             {shown.length === 0 ? (
               <tr>
                 <td colSpan={colCount} className="ult-datatable__empty">
-                  <EmptyState size="sm" icon={<SearchX />} title={emptyTitle} description={emptyDescription} />
+                  <EmptyState size="sm" icon={<SearchX />} title={emptyTitle ?? t.emptyTitle} description={emptyDescription ?? t.emptyDescription} />
                 </td>
               </tr>
             ) : shown.map((r) => {
@@ -194,7 +196,7 @@ export function DataTable<T>({
                   onClick={onRowClick ? (e) => { if (!(e.target as HTMLElement).closest('button, input, a, label')) onRowClick(r); } : undefined}>
                   {selectable && (
                     <td className="ult-table__td ult-datatable__select">
-                      <Checkbox aria-label={`${label(r)} 선택`} checked={on} onChange={() => toggle(id)} />
+                      <Checkbox aria-label={t.selectRow(label(r))} checked={on} onChange={() => toggle(id)} />
                     </td>
                   )}
                   {visible.map((c) => (
@@ -202,8 +204,8 @@ export function DataTable<T>({
                   ))}
                   {rowActions && (
                     <td className="ult-table__td ult-datatable__actions">
-                      <DropdownMenu aria-label={`${label(r)} 메뉴`} placement="bottom-end"
-                        trigger={<IconButton size="sm" icon={<Ellipsis />} aria-label={`${label(r)} 더 보기`} />}>
+                      <DropdownMenu aria-label={t.rowMenu(label(r))} placement="bottom-end"
+                        trigger={<IconButton size="sm" icon={<Ellipsis />} aria-label={t.rowMore(label(r))} />}>
                         {rowActions(r)}
                       </DropdownMenu>
                     </td>
@@ -215,8 +217,8 @@ export function DataTable<T>({
         </table>
         {rows.length > 0 && (
           <div className="ult-datatable__footer">
-            <span className="ult-datatable__range">{pageSize > 0 ? `${start + 1}–${Math.min(start + pageSize, rows.length)} / ${rows.length}` : `${rows.length}개`}</span>
-            {pageCount > 1 && <Pagination count={pageCount} page={page} onPageChange={setPage} aria-label={`${caption} 페이지`} />}
+            <span className="ult-datatable__range">{pageSize > 0 ? t.rangeOf(start + 1, Math.min(start + pageSize, rows.length), rows.length) : t.itemCount(rows.length)}</span>
+            {pageCount > 1 && <Pagination count={pageCount} page={page} onPageChange={setPage} aria-label={t.tablePages(caption)} />}
           </div>
         )}
       </div>

@@ -15,7 +15,10 @@ src/primitives/              Stack · Inline · Text · Heading · Button · Ico
                              Kbd · Spinner · Skeleton · Progress · FileIcon (fileKind, formatBytes)
 src/components/              Card · Menu · Tabs · TreeView · List · Table · Tooltip · Popover · DropdownMenu · Dialog ·
                              Toast(Provider, useToast) · EmptyState · AppShell · Rail · Sidebar · Breadcrumb ·
-                             FileChip · Dropzone · UploadItem · SearchInput · CommandMenu · ContextMenu · Alert · Banner
+                             FileChip · Dropzone · UploadItem · SearchInput · CommandMenu · ContextMenu · Alert · Banner ·
+                             (5~7단계) Pickers · Calendar · … · DataTable · Timeline
+                             (8단계) DragValue · Window · SubMenu · ColorPicker
+src/i18n.tsx                 부품 기본 문구 — ko(기본) · en · LocaleProvider · useStrings
 src/hooks/                   useHotkey · formatHotkey ("mod+k" → ⌘K / Ctrl+K)
 src/utils/overlay.tsx        위치 계산 · Portal · 제어/비제어 · ref 합치기 (떠 있는 레이어 공용)
 src/styles/                  tokens.css(생성) · base · primitives · components
@@ -63,6 +66,7 @@ import { Plus } from 'lucide-react';
 
 ## 참고
 
+- 영어 UI: 앱을 `<LocaleProvider strings={en}>`로 감싼다. 일부만 바꾸려면 `strings={{ close: 'Dismiss' }}`. 부품 prop(closeLabel · aria-label …)이 있으면 그게 이긴다.
 - Toast를 쓰려면 앱 루트를 `<ToastProvider>`로 감싼다.
 - AppShell은 기본 높이 100dvh — 앱 루트에 바로 둔다.
 - 색을 바꾸면 `npm run audit:contrast`로 대비를 확인한다.

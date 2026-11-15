@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { cx } from '../utils/cx';
 import { focusables, Portal } from '../utils/overlay';
 import { IconButton } from '../primitives/Button';
+import { useStrings } from '../i18n';
 
 export interface DialogProps {
   open: boolean;
@@ -28,8 +29,9 @@ export interface DialogProps {
  * 포커스를 안에 가두고, Esc로 닫고, 닫으면 연 요소로 포커스를 돌려준다. 열려 있는 동안 페이지 스크롤을 막는다.
  */
 export function Dialog({
-  open, onOpenChange, title, description, children, footer, size = 'sm', dismissible = true, closeLabel = '닫기', initialFocus, className,
+  open, onOpenChange, title, description, children, footer, size = 'sm', dismissible = true, closeLabel, initialFocus, className,
 }: DialogProps) {
+  const t = useStrings();
   const panel = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
   const descId = useId();
@@ -83,7 +85,7 @@ export function Dialog({
         >
           <div className="ult-dialog__header">
             <h2 id={titleId} className="ult-dialog__title">{title}</h2>
-            <IconButton className="ult-dialog__close" size="sm" icon={<X />} aria-label={closeLabel} onClick={() => onOpenChange(false)} />
+            <IconButton className="ult-dialog__close" size="sm" icon={<X />} aria-label={closeLabel ?? t.close} onClick={() => onOpenChange(false)} />
           </div>
           {description && <p id={descId} className="ult-dialog__desc">{description}</p>}
           {children && <div className="ult-dialog__body">{children}</div>}

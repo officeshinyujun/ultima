@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Bell, CircleCheck, CircleX, Info, X } from 'lucide-react';
 import { Portal } from '../utils/overlay';
 import { Button, IconButton } from '../primitives/Button';
+import { useStrings } from '../i18n';
 
 export type ToastTone = 'neutral' | 'success' | 'danger' | 'info';
 
@@ -55,11 +56,12 @@ export function ToastProvider({ children, duration = 5000, max = 4 }: ToastProvi
     return id;
   }, [duration, max]);
   const api = useMemo(() => ({ toast, dismiss }), [toast, dismiss]);
+  const strings = useStrings();
   return (
     <Ctx.Provider value={api}>
       {children}
       <Portal>
-        <section className="ult-toast-region" aria-label="알림">
+        <section className="ult-toast-region" aria-label={strings.notifications}>
           {items.map((t) => <ToastView key={t.id} item={t} onClose={() => dismiss(t.id)} />)}
         </section>
       </Portal>
@@ -70,6 +72,7 @@ export function ToastProvider({ children, duration = 5000, max = 4 }: ToastProvi
 function ToastView({ item, onClose }: { item: ToastItem; onClose: () => void }) {
   const [paused, setPaused] = useState(false);
   const tone = item.tone ?? 'neutral';
+  const strings = useStrings();
   // onClose는 렌더마다 새로 만들어지므로 ref로 잡아, 다른 토스트가 추가돼도 타이머가 다시 시작되지 않게 한다
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -98,7 +101,7 @@ function ToastView({ item, onClose }: { item: ToastItem; onClose: () => void }) 
         {item.action && (
           <Button size="sm" variant="secondary" onClick={() => { item.action!.onClick(); onClose(); }}>{item.action.label}</Button>
         )}
-        <IconButton size="sm" icon={<X />} aria-label="알림 닫기" onClick={onClose} />
+        <IconButton size="sm" icon={<X />} aria-label={strings.dismissNotification} onClick={onClose} />
       </div>
     </div>
   );

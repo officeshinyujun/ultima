@@ -2,6 +2,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { CircleCheck, CircleX, Info, Megaphone, Sparkles, TriangleAlert, X } from 'lucide-react';
 import { cx } from '../utils/cx';
 import { IconButton } from '../primitives/Button';
+import { useStrings } from '../i18n';
 
 export type AlertTone = 'info' | 'success' | 'warning' | 'danger';
 const ALERT_ICON: Record<AlertTone, ReactNode> = { info: <Info />, success: <CircleCheck />, warning: <TriangleAlert />, danger: <CircleX /> };
@@ -23,6 +24,7 @@ export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
  * warning · danger는 role="alert"로 바로 읽히고, info · success는 role="status".
  */
 export function Alert({ tone = 'info', title, children, actions, onClose, icon, className, ...rest }: AlertProps) {
+  const t = useStrings();
   return (
     <div role={tone === 'danger' || tone === 'warning' ? 'alert' : 'status'} className={cx('ult-alert', className)} data-tone={tone} {...rest}>
       <span className="ult-alert__icon" aria-hidden>{icon ?? ALERT_ICON[tone]}</span>
@@ -31,7 +33,7 @@ export function Alert({ tone = 'info', title, children, actions, onClose, icon, 
         {children && <div className="ult-alert__desc">{children}</div>}
         {actions && <div className="ult-alert__actions">{actions}</div>}
       </div>
-      {onClose && <IconButton size="sm" icon={<X />} aria-label="안내 닫기" onClick={onClose} />}
+      {onClose && <IconButton size="sm" icon={<X />} aria-label={t.dismissAlert} onClick={onClose} />}
     </div>
   );
 }
@@ -49,12 +51,13 @@ export interface BannerProps extends HTMLAttributes<HTMLDivElement> {
 
 /** 화면 맨 위 한 줄 공지 (Figma: Banner). 높이 40, 가운데 정렬 */
 export function Banner({ tone = 'neutral', action, onClose, icon, className, children, ...rest }: BannerProps) {
+  const t = useStrings();
   return (
-    <div role="region" aria-label="공지" className={cx('ult-banner', className)} data-tone={tone} {...rest}>
+    <div role="region" aria-label={t.banner} className={cx('ult-banner', className)} data-tone={tone} {...rest}>
       <span className="ult-banner__icon" aria-hidden>{icon ?? BANNER_ICON[tone]}</span>
       <span className="ult-banner__text">{children}</span>
       {action}
-      {onClose && <IconButton className="ult-banner__close" size="sm" icon={<X />} aria-label="공지 닫기" onClick={onClose} />}
+      {onClose && <IconButton className="ult-banner__close" size="sm" icon={<X />} aria-label={t.dismissBanner} onClick={onClose} />}
     </div>
   );
 }

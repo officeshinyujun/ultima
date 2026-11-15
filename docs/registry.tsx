@@ -12,6 +12,7 @@ import { PAGES4 } from './registry4';
 import { PAGES5 } from './registry5';
 import { PAGES6 } from './registry6';
 import { PAGES7 } from './registry7';
+import { FocusInputDemo, PAGES8, SubMenuDemo } from './registry8';
 
 // ───────────────────────────────────────── 타입
 export type Group =
@@ -191,6 +192,7 @@ const PAGES12: DocPage[] = [
       { title: '라벨 · 도움말', code: `<Field label="폴더 이름" helper="나중에 바꿀 수 있어요">\n  <Input placeholder="예: Onboarding" />\n</Field>`, render: () => <div style={{ width: 280 }}><Field label="폴더 이름" helper="나중에 바꿀 수 있어요"><Input placeholder="예: Onboarding" /></Field></div> },
       { title: '오류', description: 'error를 주면 테두리 · 메시지가 danger 색이 되고 메시지는 role="alert"로 읽혀요.', code: `<Field label="이메일" error="올바른 이메일 형식이 아니에요">\n  <Input defaultValue="kevin@mail" />\n</Field>`, render: () => <div style={{ width: 280 }}><Field label="이메일" error="올바른 이메일 형식이 아니에요"><Input defaultValue="kevin@mail" /></Field></div> },
       { title: '검색 · 크기', code: `<Input leadingIcon={<Search />} placeholder="Search…" />\n<Input size="lg" placeholder="lg 40" />`, render: () => <Stack gap={8} style={{ width: 280 }}><Input leadingIcon={<Search />} placeholder="Search…" /><Input size="lg" placeholder="lg 40" /><Input disabled placeholder="비활성" /></Stack> },
+      { title: '바깥에서 포커스 주기 (ref · id)', description: 'Input · Textarea · SearchInput · NumberStepper · Combobox · DragValue는 ref와 id를 실제 <input>에 넘겨요. 단축키 · "찾기" 버튼에서 바로 포커스를 줄 수 있어요.', code: `const find = useRef<HTMLInputElement>(null);\n\n<Input id="replace-find" ref={find} />\n<Button onClick={() => find.current?.focus()}>입력칸으로</Button>\n// 또는 document.getElementById('replace-find')?.focus()`, render: () => <FocusInputDemo /> },
     ],
     props: [
       { name: 'Field.label · helper · error', type: 'ReactNode', description: 'error가 있으면 helper 대신 보이고 Error 상태' },
@@ -263,7 +265,10 @@ const PAGES12: DocPage[] = [
     description: '팝오버 안의 항목 목록. ↑ ↓ Home End로 이동해요. 지금은 목록 자체이고, 버튼에 붙여 여닫는 DropdownMenu는 로드맵 3단계예요.',
     importCode: imp('Menu, MenuItem, MenuSeparator'),
     preview: () => <Menu width={170}><MenuItem icon={<FolderOpen />}>열기</MenuItem><MenuItem icon={<Copy />} selected>복제</MenuItem></Menu>,
-    examples: [{ title: '아이콘 · 단축키 · 선택 · 비활성', code: `<Menu aria-label="폴더 메뉴">\n  <MenuItem icon={<FolderOpen />}>열기</MenuItem>\n  <MenuItem icon={<Pencil />} hint="F2">이름 바꾸기</MenuItem>\n  <MenuSeparator />\n  <MenuItem selected={view === 'grid'}>그리드로 보기</MenuItem>\n  <MenuItem disabled>보관</MenuItem>\n</Menu>`, render: () => <MenuDemo /> }],
+    examples: [
+      { title: '아이콘 · 단축키 · 선택 · 비활성', code: `<Menu aria-label="폴더 메뉴">\n  <MenuItem icon={<FolderOpen />}>열기</MenuItem>\n  <MenuItem icon={<Pencil />} hint="F2">이름 바꾸기</MenuItem>\n  <MenuSeparator />\n  <MenuItem selected={view === 'grid'}>그리드로 보기</MenuItem>\n  <MenuItem disabled>보관</MenuItem>\n</Menu>`, render: () => <MenuDemo /> },
+      { title: '하위 메뉴 (SubMenu)', description: '→ · Enter · 마우스 150ms로 열고 ← · Esc로 닫아요. 자세한 건 SubMenu 페이지.', code: `<Menu>\n  <MenuItem>새 문서</MenuItem>\n  <SubMenu label="가져오기" icon={<FolderInput />}>\n    <MenuItem>Markdown 파일</MenuItem>\n  </SubMenu>\n</Menu>`, render: () => <div style={{ height: 240 }}><SubMenuDemo /></div> },
+    ],
     props: [
       { name: 'Menu.width', type: 'number | string', default: '220', description: '메뉴 폭' },
       { name: 'MenuItem.icon', type: 'ReactNode', description: '앞 아이콘' },
@@ -331,7 +336,7 @@ function SwatchPreview() {
   );
 }
 
-export const PAGES: DocPage[] = [...PAGES12, ...PAGES3, ...PAGES4, ...PAGES5, ...PAGES6, ...PAGES7];
+export const PAGES: DocPage[] = [...PAGES12, ...PAGES3, ...PAGES4, ...PAGES5, ...PAGES6, ...PAGES7, ...PAGES8];
 
 export const byId = (id: string) => PAGES.find((p) => p.id === id);
 export const ordered = () => GROUP_ORDER.flatMap((g) => PAGES.filter((p) => p.group === g).sort((a, b) => a.order - b.order));

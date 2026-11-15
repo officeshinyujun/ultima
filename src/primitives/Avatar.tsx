@@ -1,5 +1,6 @@
 import { Children, forwardRef, isValidElement, useState, type HTMLAttributes, type ReactElement } from 'react';
 import { cx } from '../utils/cx';
+import { useStrings } from '../i18n';
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type AvatarTone = 'neutral' | 'brand' | 'success' | 'info';
@@ -64,11 +65,12 @@ export function AvatarGroup({ max = 3, size = 'md', className, children, ...rest
   const items = Children.toArray(children).filter(isValidElement) as ReactElement<AvatarProps>[];
   const shown = items.slice(0, max);
   const rest_ = items.length - shown.length;
+  const t = useStrings();
   return (
     <div className={cx('ult-avatar-group', className)} data-size={size} {...rest}>
       {shown.map((a, i) => <Avatar key={a.key ?? i} {...a.props} size={size} />)}
       {rest_ > 0 && (
-        <span className="ult-avatar" data-size={size} data-tone="neutral" role="img" aria-label={`외 ${rest_}명`}>
+        <span className="ult-avatar" data-size={size} data-tone="neutral" role="img" aria-label={t.avatarMore(rest_)}>
           <span aria-hidden>+{rest_}</span>
         </span>
       )}

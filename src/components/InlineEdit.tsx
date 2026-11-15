@@ -4,6 +4,7 @@ import { cx } from '../utils/cx';
 import { useControllable } from '../utils/overlay';
 import { IconButton } from '../primitives/Button';
 import { Input } from '../primitives/Field';
+import { useStrings } from '../i18n';
 
 export interface InlineEditProps {
   value?: string;
@@ -22,7 +23,9 @@ export interface InlineEditProps {
  * 그 자리에서 이름 바꾸기 (Figma: Inline Edit). 보기 = 글자(크기 상속) + hover 시 state/hover · pencil 14,
  * 편집 = Input sm(28) + ✓ · ✕ (사이 4). Enter 저장, Esc 취소, 바깥 클릭 = 저장, 빈 값이면 원래 값.
  */
-export function InlineEdit({ value, defaultValue = '', onChange, label, placeholder = '이름 없음', disabled, className }: InlineEditProps) {
+export function InlineEdit({ value, defaultValue = '', onChange, label, placeholder: placeholderProp, disabled, className }: InlineEditProps) {
+  const t = useStrings();
+  const placeholder = placeholderProp ?? t.untitled;
   const [cur, setCur] = useControllable(value, defaultValue, onChange);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(cur);
@@ -51,15 +54,15 @@ export function InlineEdit({ value, defaultValue = '', onChange, label, placehol
     return (
       <div ref={form} className={cx('ult-inline-edit', 'ult-inline-edit__form', className)}
         onBlur={(e) => { if (!form.current?.contains(e.relatedTarget as Node)) finish(true, false); }}>
-        <Input ref={input} size="sm" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} aria-label={`${label} 편집`} />
-        <IconButton size="sm" icon={<Check />} aria-label="저장" onMouseDown={(e) => e.preventDefault()} onClick={() => finish(true)} />
-        <IconButton size="sm" icon={<X />} aria-label="취소" onMouseDown={(e) => e.preventDefault()} onClick={() => finish(false)} />
+        <Input ref={input} size="sm" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} aria-label={t.edit(label)} />
+        <IconButton size="sm" icon={<Check />} aria-label={t.save} onMouseDown={(e) => e.preventDefault()} onClick={() => finish(true)} />
+        <IconButton size="sm" icon={<X />} aria-label={t.cancel} onMouseDown={(e) => e.preventDefault()} onClick={() => finish(false)} />
       </div>
     );
   }
   return (
     <button ref={view} type="button" className={cx('ult-inline-edit', 'ult-inline-edit__view', className)} disabled={disabled}
-      aria-label={`${label}: ${cur || '없음'} — 편집`} onClick={start}>
+      aria-label={t.editValue(label, cur || t.none)} onClick={start}>
       <span className="ult-inline-edit__text" data-empty={!cur || undefined}>{cur || placeholder}</span>
       <Pencil className="ult-inline-edit__icon" aria-hidden />
     </button>

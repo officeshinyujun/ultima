@@ -18,7 +18,7 @@ function useLayer({ open, defaultOpen = false, onOpenChange, placement = 'bottom
   const [isOpen, setOpen] = useControllable(open, defaultOpen, onOpenChange);
   const anchor = useRef<HTMLElement | null>(null);
   const floating = useRef<HTMLElement | null>(null);
-  const pos = useAnchoredPosition(isOpen, anchor, floating, placement, 4);
+  const pos = useAnchoredPosition(isOpen, anchor, floating, placement, 6);
   const close = useCallback((restore = true) => {
     setOpen(false);
     if (restore) anchor.current?.focus();
@@ -128,7 +128,8 @@ export function DropdownMenu({ trigger, children, width = 220, 'aria-label': lab
             style={{ left: pos.x, top: pos.y }}
             onClick={(e) => {
               const item = (e.target as HTMLElement).closest('[role^="menuitem"]') as HTMLButtonElement | null;
-              if (item && !item.disabled) close();
+              // 하위 메뉴 트리거(aria-haspopup)는 메뉴를 닫지 않는다
+              if (item && !item.disabled && !item.hasAttribute('aria-haspopup')) close();
             }}
             onKeyDown={(e) => { if (e.key === 'Tab') close(false); }}
           >

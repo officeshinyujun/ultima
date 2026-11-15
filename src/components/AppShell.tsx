@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { cx } from '../utils/cx';
 import { IconButton } from '../primitives/Button';
 import { Tooltip } from './Tooltip';
+import { useStrings } from '../i18n';
 
 // ───────────────────────── AppShell
 export interface AppShellProps extends HTMLAttributes<HTMLDivElement> {
@@ -44,9 +45,10 @@ export interface RailProps extends HTMLAttributes<HTMLElement> {
 }
 
 /** 왼쪽 아이콘 레일 (Figma: Rail). 폭 56 */
-export function Rail({ logo, footer, className, children, 'aria-label': label = '주 메뉴', ...rest }: RailProps) {
+export function Rail({ logo, footer, className, children, 'aria-label': label, ...rest }: RailProps) {
+  const t = useStrings();
   return (
-    <nav className={cx('ult-rail', className)} aria-label={label} {...rest}>
+    <nav className={cx('ult-rail', className)} aria-label={label ?? t.mainNav} {...rest}>
       {logo && <div className="ult-rail__logo">{logo}</div>}
       <div className="ult-rail__items">{children}</div>
       {footer && <div className="ult-rail__footer">{footer}</div>}
@@ -115,12 +117,13 @@ export interface BreadcrumbProps {
 }
 
 /** 현재 위치 (Figma: Breadcrumb). 마지막 항목은 aria-current="page" */
-export function Breadcrumb({ items, maxItems = 4, className, 'aria-label': label = '현재 위치' }: BreadcrumbProps) {
+export function Breadcrumb({ items, maxItems = 4, className, 'aria-label': label }: BreadcrumbProps) {
+  const t = useStrings();
   const [expanded, setExpanded] = useState(false);
   const collapse = !expanded && items.length > maxItems;
   const shown: (BreadcrumbItem | 'ellipsis')[] = collapse ? [items[0], 'ellipsis', ...items.slice(-(maxItems - 2))] : items;
   return (
-    <nav aria-label={label} className={cx('ult-breadcrumb', className)}>
+    <nav aria-label={label ?? t.breadcrumb} className={cx('ult-breadcrumb', className)}>
       <ol>
         {shown.map((it, i) => {
           const last = i === shown.length - 1;
@@ -128,7 +131,7 @@ export function Breadcrumb({ items, maxItems = 4, className, 'aria-label': label
             <Fragment key={i}>
               <li>
                 {it === 'ellipsis' ? (
-                  <button type="button" className="ult-breadcrumb__item" onClick={() => setExpanded(true)} aria-label="숨긴 경로 펼치기">…</button>
+                  <button type="button" className="ult-breadcrumb__item" onClick={() => setExpanded(true)} aria-label={t.expandBreadcrumb}>…</button>
                 ) : last ? (
                   <span className="ult-breadcrumb__item" aria-current="page" data-current>{it.icon}{it.label}</span>
                 ) : it.href ? (

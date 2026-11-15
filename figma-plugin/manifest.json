@@ -33,6 +33,10 @@
       "command": "build7"
     },
     {
+      "name": "8단계 컴포넌트 만들기",
+      "command": "build8"
+    },
+    {
       "name": "아이콘 선 두께 정리",
       "command": "icons"
     },

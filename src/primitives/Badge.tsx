@@ -1,6 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
 import { cx } from '../utils/cx';
+import { useStrings } from '../i18n';
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   /** Figma: Variant */
@@ -32,15 +33,16 @@ export interface TagProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 export const Tag = forwardRef<HTMLSpanElement, TagProps>(function Tag(
-  { color = 'neutral', dot = true, onRemove, removeLabel = '지우기', className, children, ...rest },
+  { color = 'neutral', dot = true, onRemove, removeLabel, className, children, ...rest },
   ref,
 ) {
+  const t = useStrings();
   return (
     <span ref={ref} className={cx('ult-tag', className)} data-color={color} {...rest}>
       {dot && <span className="ult-tag__dot" aria-hidden />}
       <span className="ult-tag__label">{children}</span>
       {onRemove && (
-        <button type="button" className="ult-tag__remove" onClick={onRemove} aria-label={removeLabel}>
+        <button type="button" className="ult-tag__remove" onClick={onRemove} aria-label={removeLabel ?? (typeof children === 'string' || typeof children === 'number' ? t.removeItem(String(children)) : t.remove)}>
           <X aria-hidden />
         </button>
       )}

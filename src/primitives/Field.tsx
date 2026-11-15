@@ -4,6 +4,7 @@ import {
 } from 'react';
 import { ChevronDown, CircleAlert } from 'lucide-react';
 import { cx } from '../utils/cx';
+import { useStrings } from '../i18n';
 
 export interface FieldProps {
   /** 위 라벨 (Figma: Label · Show label) */
@@ -26,6 +27,7 @@ export interface FieldProps {
  * <label for>로 이름을 못 붙이는 부품(Slider처럼 role만 있는 것)은 aria-labelledby로 잇는다.
  */
 export function Field({ label, helper, error, required, optional, children, className }: FieldProps) {
+  const t = useStrings();
   const uid = useId();
   const id = children.props.id ?? uid;
   const msgId = `${id}-msg`;
@@ -52,7 +54,7 @@ export function Field({ label, helper, error, required, optional, children, clas
         >
           {label}
           {required && <span className="ult-field__required" aria-hidden> *</span>}
-          {optional && <span className="ult-field__optional">(선택)</span>}
+          {optional && <span className="ult-field__optional">{t.optional}</span>}
         </label>
       )}
       {control}

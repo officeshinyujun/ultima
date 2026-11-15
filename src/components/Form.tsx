@@ -4,6 +4,7 @@ import {
 } from 'react';
 import { CircleX } from 'lucide-react';
 import { cx } from '../utils/cx';
+import { useStrings } from '../i18n';
 
 // ───────────────────────── Form
 export type FormProps = FormHTMLAttributes<HTMLFormElement>;
@@ -27,16 +28,17 @@ export interface ErrorSummaryProps extends Omit<HTMLAttributes<HTMLDivElement>, 
  * 제출에 실패하면 useForm이 이 상자에 포커스를 준다 (tabIndex -1, role="alert").
  */
 export const ErrorSummary = forwardRef<HTMLDivElement, ErrorSummaryProps>(function ErrorSummary(
-  { errors, title = '입력한 내용을 확인해 주세요', className, ...rest },
+  { errors, title, className, ...rest },
   ref,
 ) {
+  const t = useStrings();
   const titleId = useId();
   if (!errors.length) return null;
   return (
     <div ref={ref} role="alert" tabIndex={-1} aria-labelledby={titleId} className={cx('ult-error-summary', className)} {...rest}>
       <CircleX className="ult-error-summary__icon" aria-hidden />
       <div className="ult-error-summary__body">
-        <div id={titleId} className="ult-error-summary__title">{title}</div>
+        <div id={titleId} className="ult-error-summary__title">{title ?? t.formErrorTitle}</div>
         <ul className="ult-error-summary__list">
           {errors.map((e) => (
             <li key={e.id}>
