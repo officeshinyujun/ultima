@@ -9,9 +9,9 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: [
-      { find: /^@ultima\/ds\/styles\.css$/, replacement: resolve(__dirname, 'src/styles/index.css') },
-      { find: /^@ultima\/ds$/, replacement: resolve(__dirname, 'src/index.ts') },
-      { find: /^@ultima\/ds\/(.*)$/, replacement: resolve(__dirname, 'src/$1') },
+      { find: /^ultima-ds\/styles\.css$/, replacement: resolve(__dirname, 'src/styles/index.css') },
+      { find: /^ultima-ds$/, replacement: resolve(__dirname, 'src/index.ts') },
+      { find: /^ultima-ds\/(.*)$/, replacement: resolve(__dirname, 'src/$1') },
     ],
   },
   build: { outDir: resolve(__dirname, 'docs-dist'), emptyOutDir: true },
