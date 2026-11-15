@@ -1,0 +1,94 @@
+{
+  "$description": "Ultima 1단계 기초 토큰 (radius / border / elevation / size / layout / state). W3C DTCG 형식 — Figma 변수 가져오기 또는 Tokens Studio로 불러올 수 있음. 색상은 기존 semantic 컬러 토큰을 참조하도록 비워 둠.",
+  "radius": {
+    "$type": "dimension",
+    "none": { "$value": "0px" },
+    "xs":   { "$value": "4px",    "$description": "체크박스, 작은 태그" },
+    "sm":   { "$value": "6px",    "$description": "카운트 배지, 세그먼트 내부 탭, 아이콘 버튼(sm)" },
+    "md":   { "$value": "8px",    "$description": "버튼, 인풋, 리스트 아이템, 메뉴 아이템" },
+    "lg":   { "$value": "12px",   "$description": "카드, 세그먼트 컨테이너, 테이블 컨테이너, 드롭다운" },
+    "xl":   { "$value": "16px",   "$description": "모달, 큰 패널" },
+    "2xl":  { "$value": "24px",   "$description": "앱 윈도우 프레임, 히어로 영역" },
+    "full": { "$value": "9999px", "$description": "아바타, 필(pill), 스위치" }
+  },
+  "border": {
+    "width": {
+      "$type": "dimension",
+      "none":    { "$value": "0px" },
+      "default": { "$value": "1px", "$description": "카드, 인풋, 디바이더 — 그림자 대신 경계를 1px 선으로 표현" },
+      "strong":  { "$value": "2px", "$description": "포커스 링, 선택 강조" }
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "0": { "$value": { "offsetX": "0px", "offsetY": "0px",  "blur": "0px",  "spread": "0px", "color": "#00000000" }, "$description": "기본면, 카드 — 그림자 없이 surface 톤 + border로 구분" },
+    "1": { "$value": { "offsetX": "0px", "offsetY": "1px",  "blur": "2px",  "spread": "0px", "color": "#0000003D" }, "$description": "세그먼트 선택 탭, 눌린 토글" },
+    "2": { "$value": { "offsetX": "0px", "offsetY": "8px",  "blur": "24px", "spread": "0px", "color": "#00000052" }, "$description": "드롭다운, 팝오버, 툴팁" },
+    "3": { "$value": { "offsetX": "0px", "offsetY": "24px", "blur": "64px", "spread": "0px", "color": "#00000066" }, "$description": "모달, 다이얼로그" }
+  },
+  "size": {
+    "$type": "dimension",
+    "control": {
+      "xs": { "$value": "24px", "$description": "카운트 배지, 인라인 아이콘 버튼" },
+      "sm": { "$value": "28px" },
+      "md": { "$value": "32px", "$description": "기본 버튼/인풋/리스트 아이템 높이" },
+      "lg": { "$value": "40px", "$description": "아이콘 레일 버튼, 검색 바, 세그먼트 컨테이너" },
+      "xl": { "$value": "48px", "$description": "헤더 높이" }
+    },
+    "icon": {
+      "sm": { "$value": "16px" },
+      "md": { "$value": "20px" },
+      "lg": { "$value": "24px" }
+    }
+  },
+  "layout": {
+    "$type": "dimension",
+    "rail":          { "$value": "56px",   "$description": "왼쪽 아이콘 레일 폭" },
+    "sidebar":       { "$value": "264px",  "$description": "보조 사이드바 폭 (240~280 범위)" },
+    "header":        { "$value": "48px",   "$description": "상단 헤더/툴바 높이" },
+    "contentMax":    { "$value": "1200px" },
+    "gutter":        { "$value": "24px",   "$description": "12컬럼 그리드 거터" },
+    "margin": {
+      "mobile":  { "$value": "16px" },
+      "tablet":  { "$value": "24px" },
+      "desktop": { "$value": "32px" }
+    },
+    "breakpoint": {
+      "sm": { "$value": "640px" },
+      "md": { "$value": "768px" },
+      "lg": { "$value": "1024px" },
+      "xl": { "$value": "1280px" }
+    }
+  },
+  "gap": {
+    "$type": "dimension",
+    "iconText":  { "$value": "8px",  "$description": "아이콘-텍스트 사이" },
+    "inline":    { "$value": "4px",  "$description": "세그먼트 탭 사이, 아바타 겹침, 컨테이너 안쪽 패딩" },
+    "listItem":  { "$value": "2px",  "$description": "리스트/트리 아이템 사이" },
+    "treeIndent":{ "$value": "20px", "$description": "트리 들여쓰기 한 단계" },
+    "cardPad":   { "$value": "16px", "$description": "카드 안쪽 패딩" },
+    "cardGrid":  { "$value": "16px", "$description": "카드 사이 간격" },
+    "panelPad":  { "$value": "12px", "$description": "사이드바/패널 안쪽 패딩" },
+    "section":   { "$value": "32px", "$description": "섹션(Folders ↔ Files) 사이" },
+    "title":     { "$value": "16px", "$description": "섹션 제목 ↔ 콘텐츠" }
+  },
+  "state": {
+    "$type": "number",
+    "disabledOpacity": { "$value": 0.4 },
+    "focusRingOffset": { "$value": 2, "$description": "px" },
+    "overlayOpacity":  { "$value": 0.6, "$description": "모달 뒤 딤 처리" }
+  },
+  "motion": {
+    "duration": {
+      "$type": "duration",
+      "fast": { "$value": "120ms", "$description": "hover, 색 전환" },
+      "base": { "$value": "200ms", "$description": "세그먼트 이동, 드롭다운 열림" },
+      "slow": { "$value": "320ms", "$description": "모달, 패널 슬라이드" }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "standard": { "$value": [0.2, 0, 0, 1] },
+      "exit":     { "$value": [0.4, 0, 1, 1] }
+    }
+  }
+}

@@ -1,0 +1,2396 @@
+// Ultima Builder — 2단계(핵심 컴포넌트) + semantic 토큰 보강 + Light 컬렉션
+// Figma 데스크톱 앱 > Plugins > Development > Import plugin from manifest… 로 불러와 mypj_v2 파일에서 실행.
+// 여러 번 실행해도 안전: 변수는 이름으로 갱신, 문서 프레임은 같은 이름이면 지우고 다시 만든다.
+
+const PAGE_ID = '0:1';        // product 페이지
+const SECTION_ID = '115:2';   // Ultima 섹션
+const ROW_Y = 3000;           // 2단계 프레임을 놓을 y (1단계 프레임 아래 줄)
+const COL_X = (i) => 63 + i * 1173;
+const ICON = {
+  plus: '140:73', chevDown: '140:29', chevUp: '140:27', check: '140:81',
+  x: '140:78', search: '140:17', folder: '140:277',
+  folderOpen: '140:279', file: '140:268', fileText: '140:271', user: '140:298', bell: '140:289', upload: '140:105',
+  info: '140:321', circleCheck: '140:333', circleX: '140:336', triangleAlert: '140:329', ellipsis: '140:57',
+  arrowUp: '140:41', arrowDown: '140:44', chevRight: '140:33',
+};
+const SURF_ID = 'VariableID:5c30839d8136fd92fac72eca1380fbe95d903d84/417:88'; // Surface Color/surface-white (라이브러리)
+const FB = { family: 'Inter', style: 'Regular' };
+
+let SV = {}, FV = {}, SP = {}, PRIM = {}, STY = {}, FX = {};
+const STYLE_OK = new Set(); // 폰트까지 불러온 텍스트 스타일만 적용 (폰트 없이 적용하면 이후 텍스트 수정이 막힘)
+let section, page, STAGE = null;
+const log = [];
+const ROW1 = ['COLORS', 'FONTS', 'SHADOWS', 'ICONS', 'RADIUS & BORDER', 'ELEVATION', 'SIZE & SPACING', 'LAYOUT', 'STATES & RULES'];
+const ROW2 = ['BUTTON', 'INPUT & SELECT', 'SELECTION CONTROLS', 'BADGE & TAG', 'CARD'];
+const ROW3 = ['DATA DISPLAY', 'NAVIGATION', 'OVERLAY', 'FEEDBACK'];
+const ROW4 = ['APP SHELL', 'FILES', 'STATUS', 'COMMAND', 'TEMPLATE · KNOWLEDGE BASE'];
+const ROW5 = ['PICKERS', 'CALENDAR', 'DISCLOSURE', 'PAGINATION & STEPPER', 'DRAWER', 'CHART'];
+const OUR_VARIANT = /^(Variant|Size|State|Checked|Selected|Color)=/;
+
+// ---------------------------------------------------------------- tokens
+const BG = ['FRAME_FILL', 'SHAPE_FILL'];
+const FG = ['TEXT_FILL', 'SHAPE_FILL', 'STROKE_COLOR'];
+const SEM = [
+  ['color/bg/canvas', 'black/100', 'SURF', BG], ['color/bg/surface-1', 'black/90', 'SURF', BG],
+  // 사이드바 · 레일 전용: 라이트에선 메인(흰색)보다 한 단계 어둡게, 다크에선 surface-1과 같다
+  ['color/bg/sidebar', 'black/90', 'white/100', BG],
+  ['color/bg/surface-2', 'black/80', 'SURF', BG], ['color/bg/surface-3', 'black/70', 'white/90', BG],
+  ['color/bg/overlay', 'black/100', 'black/100', BG], ['color/bg/field', 'black/100', 'SURF', BG],
+  ['color/border/subtle', 'black/70', 'white/80', ['STROKE_COLOR']], ['color/border/default', 'black/50', 'white/60', ['STROKE_COLOR']],
+  ['color/border/strong', 'black/20', 'white/20', ['STROKE_COLOR']], ['color/border/focus', 'black/10', 'black/20', ['STROKE_COLOR']],
+  ['color/text/primary', 'white/100', 'black/100', ['TEXT_FILL']], ['color/text/secondary', 'white/40', 'black/30', ['TEXT_FILL']],
+  ['color/text/tertiary', 'white/20', 'black/10', ['TEXT_FILL']], ['color/text/on-action', 'black/100', 'SURF', FG],
+  ['color/text/on-danger', 'white/100', 'SURF', FG],
+  ['color/icon/primary', 'white/100', 'black/100', ['SHAPE_FILL', 'STROKE_COLOR']], ['color/icon/secondary', 'white/40', 'black/30', ['SHAPE_FILL', 'STROKE_COLOR']],
+  ['color/state/hover', 'black/80', 'white/80', BG], ['color/state/selected', 'black/70', 'white/70', BG], ['color/state/pressed', 'black/60', 'white/60', BG],
+  // 떠 있는 면(surface-2: 메뉴 · 팝오버 · 토스트 · 다이얼로그) 위 hover — 다크에선 state/hover가 바탕과 같은 색이라 한 단계 위
+  ['color/state/hover-raised', 'black/70', 'white/80', BG],
+  // Primary는 무채색(레퍼런스처럼 다크=흰 버튼, 라이트=검은 버튼). 브랜드 색은 칩 · 배지 · 링크 같은 작은 포인트에만.
+  ['color/action/primary', 'white/100', 'black/100', BG], ['color/action/primary-hover', 'white/80', 'black/70', BG], ['color/action/primary-pressed', 'white/70', 'black/60', BG],
+  ['color/action/danger', 'red/600', 'red/600', BG], ['color/action/danger-hover', 'red/700', 'red/700', BG], ['color/action/danger-pressed', 'red/800', 'red/800', BG],
+  ['color/control/knob', 'white/100', 'SURF', BG], ['color/control/track-off', 'black/20', 'white/20', BG],
+  // 브랜드: 글자 · 포인트는 lefa brand 단색, 배경은 alpha 틴트 (규칙은 alpha/* 설명 참고)
+  ['color/brand/fg', 'brand/400', 'brand/700', FG], ['color/brand/bg', 'alpha/brand-20', 'alpha/brand-20', BG], ['color/brand/tint', 'alpha/brand-10', 'alpha/brand-10', BG],
+  ['color/feedback/danger', 'red/400', 'red/700', FG], ['color/feedback/danger-bg', 'red/900', 'red/100', BG],
+  ['color/feedback/success', 'green/400', 'green/700', FG], ['color/feedback/success-bg', 'green/900', 'green/100', BG],
+  ['color/feedback/warning', 'amber/400', 'amber/800', FG], ['color/feedback/warning-bg', 'amber/900', 'amber/100', BG],
+  ['color/feedback/info', 'blue/400', 'blue/700', FG], ['color/feedback/info-bg', 'blue/900', 'blue/100', BG],
+];
+
+// 그림자: 얇은 2겹 (key = 방향 있는 짧은 그림자, ambient = 바로 밑 접지 그림자). 퍼짐은 음수로 줘서 옆으로 번지지 않게.
+// 참고: Tailwind v4 shadow-sm~xl(2겹 · 음수 spread), Vercel(옅은 2px 리프트). 투명도는 key 10% · ambient 5%.
+const SHADOW_ALPHA = { 'shadow/default': 0.10, 'shadow/ambient': 0.05 };
+const SHADOWS = {
+  100: [[0, 1, 2, 0, 'shadow/ambient']],
+  200: [[0, 1, 3, 0, 'shadow/default'], [0, 1, 2, -1, 'shadow/ambient']],
+  300: [[0, 2, 6, -1, 'shadow/default'], [0, 1, 2, -1, 'shadow/ambient']],
+  400: [[0, 4, 10, -2, 'shadow/default'], [0, 2, 4, -2, 'shadow/ambient']],
+  500: [[0, 6, 14, -3, 'shadow/default'], [0, 2, 4, -2, 'shadow/ambient']],
+  600: [[0, 8, 20, -4, 'shadow/default'], [0, 3, 6, -3, 'shadow/ambient']],
+  700: [[0, 12, 28, -6, 'shadow/default'], [0, 4, 8, -4, 'shadow/ambient']],
+  800: [[0, 16, 36, -8, 'shadow/default'], [0, 6, 12, -6, 'shadow/ambient']],
+};
+async function buildShadows(prim, pm, PV, all) {
+  const vars = {};
+  for (const [name, a] of Object.entries(SHADOW_ALPHA)) {
+    let v = PV(name);
+    if (!v) { v = figma.variables.createVariable(name, prim, 'COLOR'); all.push(v); }
+    v.setValueForMode(pm, { r: 10 / 255, g: 10 / 255, b: 10 / 255, a });
+    v.scopes = ['EFFECT_COLOR'];
+    v.setVariableCodeSyntax('WEB', 'var(--lefa-' + name.replace(/\//g, '-') + ')');
+    v.description = `그림자 색: #0a0a0a ${Math.round(a * 100)}%. ` + (name === 'shadow/default' ? 'key 층(방향 있는 그림자).' : 'ambient 층(바로 밑 접지 그림자).');
+    vars[name] = v;
+  }
+  const styles = await figma.getLocalEffectStylesAsync();
+  for (const [k, layers] of Object.entries(SHADOWS)) {
+    const name = 'Shadow/' + k;
+    const s = styles.find((x) => x.name === name) || Object.assign(figma.createEffectStyle(), { name });
+    // setBoundVariableForEffect는 spread를 0으로 되돌리므로 묶은 뒤 spread를 다시 넣는다
+    s.effects = layers.map(([x, y, blur, spread, vn]) => ({ ...figma.variables.setBoundVariableForEffect({
+      type: 'DROP_SHADOW', color: { r: 10 / 255, g: 10 / 255, b: 10 / 255, a: SHADOW_ALPHA[vn] }, offset: { x, y }, radius: blur, spread,
+      visible: true, blendMode: 'NORMAL', showShadowBehindNode: false,
+    }, 'color', vars[vn]), spread }));
+    s.description = layers.map(([x, y, b, sp, vn]) => `${x} ${y} ${b} ${sp} ${vn.split('/')[1]}`).join(' + ') + ' · key 10% · ambient 5%';
+  }
+  log.push('그림자 8단계 갱신 (2겹, key 10% · ambient 5%)');
+}
+
+async function buildTokens() {
+  const cols = await figma.variables.getLocalVariableCollectionsAsync();
+  const all = await figma.variables.getLocalVariablesAsync();
+  const prim = cols.find((c) => c.name === 'lefa-colors');
+  const sem = cols.find((c) => c.name === 'ultima-semantic');
+  if (!prim || !sem) throw new Error('lefa-colors 또는 ultima-semantic 컬렉션이 없습니다.');
+  let surf = null;
+  try { surf = await figma.variables.getVariableByIdAsync(SURF_ID); } catch (e) { surf = null; }
+  // 팔레트는 lefa-colors 하나만 쓴다 (ultima-colors 없음).
+  const hex = (h) => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255 });
+  const pm = prim.modes[0].modeId;
+  const PV = (n) => all.find((x) => x.name === n && x.variableCollectionId === prim.id);
+  // black은 무채색 (R=G=B, 명도는 원래 그대로) — 붉은 기 제거
+  const BLACK = { 100: '#0a0a0a', 90: '#0f0f0f', 80: '#151515', 70: '#1f1f1f', 60: '#2a2a2a', 50: '#383838', 40: '#474747', 30: '#595959', 20: '#6e6e6e', 10: '#848484' };
+  for (const [k, v] of Object.entries(BLACK)) { const x = PV('black/' + k); if (x) x.setValueForMode(pm, hex(v)); }
+  // brand: coral +15° 선명 (2026-11-15 사용자 선택) — 원래 램프를 OKLCH에서 색상 +15°, 채도 ×1.3, 밝기 유지.
+  // 위험(red)과 색상 차 16.5°, 라이트 글자 brand/700 · 다크 글자 brand/400 모두 대비 4.5 이상
+  const BRAND = { 900: '#581b00', 800: '#7f2d00', 700: '#a43d00', 600: '#b64805', 500: '#ca5f28', 400: '#d9815b', 300: '#e5ab93', 200: '#efcec0', 100: '#f6e8e2', 50: '#faf3f0' };
+  for (const [k, v] of Object.entries(BRAND)) { const x = PV('brand/' + k); if (x) x.setValueForMode(pm, hex(v)); }
+  await buildShadows(prim, pm, PV, all);
+  // alpha 규칙: alpha/{색}-{투명도} = {색}/500 × 투명도 — 배경 틴트 전용 (글자 · 아이콘 금지)
+  const ALPHA_RULE = '규칙: alpha/{색}-{투명도} = {색}/500 × 투명도. 배경 틴트 전용 (hover · 선택 · 칩 · 배지 배경). 글자 · 아이콘 색으로 쓰지 않는다.';
+  for (const [hue, steps] of [['brand', [10, 20]]]) {
+    const base = PV(hue + '/500').valuesByMode[pm];
+    for (const a of steps) {
+      const name = `alpha/${hue}-${a}`;
+      let x = PV(name) || PV(`${hue}/alpha-${a}`);
+      if (!x) { x = figma.variables.createVariable(name, prim, 'COLOR'); all.push(x); }
+      x.name = name; x.setValueForMode(pm, { r: base.r, g: base.g, b: base.b, a: a / 100 });
+      x.scopes = ['FRAME_FILL', 'SHAPE_FILL']; x.setVariableCodeSyntax('WEB', `var(--lefa-alpha-${hue}-${a})`); x.description = ALPHA_RULE;
+    }
+  }
+  const P = (n) => {
+    if (n === 'SURF') { if (surf) return surf.id; n = 'white/100'; }
+    const v = all.find((x) => x.name === n && x.variableCollectionId === prim.id);
+    if (!v) throw new Error('primitive 없음: ' + n);
+    return v.id;
+  };
+  let lc = cols.find((c) => c.name === 'ultima-semantic-light');
+  if (!lc) { lc = figma.variables.createVariableCollection('ultima-semantic-light'); lc.renameMode(lc.modes[0].modeId, 'Light'); }
+  const targets = [[sem, sem.modes[0].modeId, 1], [lc, lc.modes[0].modeId, 2]];
+  let n = 0;
+  for (const row of SEM) {
+    const [name, , , scopes] = row;
+    for (const [col, mode, idx] of targets) {
+      let v = all.find((x) => x.name === name && x.variableCollectionId === col.id);
+      if (!v) { v = figma.variables.createVariable(name, col, 'COLOR'); all.push(v); }
+      try { v.setValueForMode(mode, { type: 'VARIABLE_ALIAS', id: P(row[idx]) }); }
+      catch (e) { v.setValueForMode(mode, { type: 'VARIABLE_ALIAS', id: P(row[idx] === 'SURF' ? 'white/100' : row[idx]) }); }
+      v.scopes = scopes;
+      v.setVariableCodeSyntax('WEB', 'var(--' + name.replace(/\//g, '-') + ')');
+      n++;
+    }
+  }
+  log.push('semantic 변수 ' + n + '개 갱신 (Dark ' + SEM.length + ' / Light ' + SEM.length + ')');
+}
+
+async function loadMaps() {
+  const cols = await figma.variables.getLocalVariableCollectionsAsync();
+  const vars = await figma.variables.getLocalVariablesAsync();
+  const into = (colName, map) => {
+    const c = cols.find((x) => x.name === colName);
+    if (!c) throw new Error('컬렉션 없음: ' + colName);
+    for (const v of vars) if (v.variableCollectionId === c.id) map[v.name] = v;
+  };
+  into('ultima-semantic', SV); into('ultima-foundation', FV); into('spacing', SP); into('lefa-colors', PRIM);
+  for (const s of await figma.getLocalTextStylesAsync()) STY[s.name] = s;
+  for (const s of await figma.getLocalEffectStylesAsync()) FX[s.name] = s;
+  await resolveAllColors();
+  await figma.loadFontAsync(FB);
+  const used = ['Text Font/H3', 'Text Font/B2. Body', 'Text Font/B3. Body', 'Text Font/B4. Body', 'Text Font/C1. Caption',
+    'Text Font/C2. Caption', 'Text Font/LABEL', 'Button Font/Medium/Small', 'Button Font/Medium/Medium',
+    'Text Font/S1. Subtitle', 'Text Font/S2. Subtitle', 'Text Font/C3. Caption'];
+  const missing = [];
+  for (const n of used) {
+    if (!STY[n]) { missing.push(n + '(스타일 없음)'); continue; }
+    try { await figma.loadFontAsync(STY[n].fontName); STYLE_OK.add(n); } catch (e) { missing.push(n); }
+  }
+  if (missing.length) log.push('주의: 폰트를 못 불러와 Inter로 대체된 스타일 — ' + missing.join(', '));
+}
+
+// ---------------------------------------------------------------- helpers
+const S = (n) => { const v = SV['color/' + n]; if (!v) throw new Error('semantic 없음: ' + n); return v; };
+const F = (n) => { const v = FV[n]; if (!v) throw new Error('foundation 없음: ' + n); return v; };
+const G = (n) => { const v = SP[n]; if (!v) throw new Error('spacing 없음: ' + n); return v; };
+// 변수에 묶되, 기본값 자리에도 실제 색을 넣는다. 인스턴스 안 인스턴스의 덮어쓰기는 내보내기 등에서
+// 변수가 풀리지 않고 기본값으로 그려지는 경우가 있어서, 그때도 올바른 색이 보이게 한다.
+const RESOLVED = new Map();
+const paint = (v) => figma.variables.setBoundVariableForPaint({ type: 'SOLID', color: RESOLVED.get(v.id) || { r: 0, g: 0, b: 0 } }, 'color', v);
+async function resolveAllColors() {
+  const vars = await figma.variables.getLocalVariablesAsync('COLOR');
+  const byId = new Map(vars.map((v) => [v.id, v]));
+  const cols = new Map((await figma.variables.getLocalVariableCollectionsAsync()).map((c) => [c.id, c]));
+  const get = async (id) => byId.get(id) || (await figma.variables.getVariableByIdAsync(id).catch(() => null));
+  const resolve = async (v, depth = 0) => {
+    if (!v || depth > 8) return null;
+    const col = cols.get(v.variableCollectionId);
+    const mode = col ? col.modes[0].modeId : Object.keys(v.valuesByMode)[0];
+    const val = v.valuesByMode[mode];
+    if (val && val.type === 'VARIABLE_ALIAS') return resolve(await get(val.id), depth + 1);
+    return val && 'r' in val ? { r: val.r, g: val.g, b: val.b } : null;
+  };
+  for (const v of vars) { const c = await resolve(v); if (c) RESOLVED.set(v.id, c); }
+}
+const fillV = (n, v) => { n.fills = v ? [paint(v)] : []; };
+function strokeV(n, v, wVar, align) {
+  n.strokes = [paint(v)];
+  n.strokeAlign = align || 'INSIDE';
+  n.setBoundVariable('strokeWeight', wVar || F('border/width/default'));
+}
+function radius(n, key) {
+  const v = F('radius/' + key);
+  for (const p of ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius']) n.setBoundVariable(p, v);
+}
+function setPad(f, p) { if (typeof p === 'number') p = [p, p, p, p]; [f.paddingTop, f.paddingRight, f.paddingBottom, f.paddingLeft] = p; }
+function padX(f, v) { f.setBoundVariable('paddingLeft', v); f.setBoundVariable('paddingRight', v); }
+function AL(dir, name, gap, pad) {
+  const f = figma.createFrame();
+  f.name = name; f.layoutMode = dir; f.primaryAxisSizingMode = 'AUTO'; f.counterAxisSizingMode = 'AUTO';
+  f.itemSpacing = gap || 0; setPad(f, pad || 0); f.fills = []; f.clipsContent = false;
+  return f;
+}
+function COMP(name, dir, gap, pad) {
+  const c = figma.createComponent();
+  if (STAGE) STAGE.appendChild(c); // 페이지 원점(0,0)에 흩어지지 않도록 섹션 안 임시 프레임에서 만든다
+  c.name = name; c.layoutMode = dir; c.primaryAxisSizingMode = 'AUTO'; c.counterAxisSizingMode = 'AUTO';
+  c.itemSpacing = gap || 0; setPad(c, pad || 0); c.fills = []; c.clipsContent = false;
+  return c;
+}
+// 높이 고정 + 폭 hug (HORIZONTAL 오토레이아웃)
+function fixH(n, h) { n.counterAxisSizingMode = 'FIXED'; n.resize(n.width, h); n.primaryAxisSizingMode = 'AUTO'; }
+// 폭 고정 + 높이 hug (VERTICAL 오토레이아웃)
+function fixW(n, w) { n.counterAxisSizingMode = 'FIXED'; n.resize(w, n.height); n.primaryAxisSizingMode = 'AUTO'; }
+function fixBoth(n, w, h) { n.resize(w, h); n.primaryAxisSizingMode = 'FIXED'; n.counterAxisSizingMode = 'FIXED'; }
+function center(n) { n.primaryAxisAlignItems = 'CENTER'; n.counterAxisAlignItems = 'CENTER'; }
+
+async function T(str, styleName, colorVar, opts) {
+  opts = opts || {};
+  const t = figma.createText();
+  t.fontName = FB;
+  t.characters = str;
+  if (STYLE_OK.has(styleName)) await t.setTextStyleIdAsync(STY[styleName].id);
+  if (colorVar) fillV(t, colorVar);
+  t.name = opts.name || str.slice(0, 30);
+  if (opts.w) { t.resize(opts.w, t.height); t.textAutoResize = 'HEIGHT'; }
+  return t;
+}
+function tint(n, v) {
+  const p = paint(v);
+  if (!('findAll' in n)) return;
+  for (const x of n.findAll(() => true)) {
+    if (x.type === 'FRAME' || x.type === 'INSTANCE' || x.type === 'GROUP') continue;
+    if ('strokes' in x && x.strokes.length) x.strokes = [p];
+    if ('fills' in x && x.fills !== figma.mixed && x.fills.length) x.fills = [p];
+  }
+}
+// 아이콘을 키우거나 줄여도 선 두께는 1.5로 유지 (rescale은 선도 같이 키운다)
+// 아이콘 선 두께: 크기에 비례 (16px = 1.25, 최소 1) — 12 · 14px 작은 아이콘이 두꺼워 보이지 않게
+const iconStroke = (w) => Math.max(1, Math.round(1.25 * w / 16 * 100) / 100);
+function keepStroke(n) { if ('findAll' in n) { const w = iconStroke(n.width); for (const x of n.findAll((v) => 'strokes' in v && v.strokes.length && v.type !== 'FRAME' && v.type !== 'INSTANCE')) x.strokeWeight = w; } }
+// 빌드가 끝난 뒤 컴포넌트 프레임 안의 모든 아이콘 인스턴스(교체된 것 포함)에 같은 규칙 적용
+const ICON_SETS = new Set(['140:402', '137:2']);
+async function normalizeIconStrokes(frames) {
+  const iconIds = new Set(Object.values(ICON));
+  let n = 0;
+  for (const f of frames) {
+    for (const inst of f.findAll((x) => x.type === 'INSTANCE')) {
+      const mc = await inst.getMainComponentAsync();
+      if (!mc) continue;
+      const isIcon = iconIds.has(mc.id) || (mc.parent && ICON_SETS.has(mc.parent.id));
+      if (!isIcon) continue;
+      const w = iconStroke(Math.max(inst.width, inst.height));
+      for (const v of inst.findAll((x) => 'strokes' in x && x.strokes.length && x.type !== 'FRAME' && x.type !== 'INSTANCE')) if (v.strokeWeight !== w) v.strokeWeight = w;
+      n++;
+    }
+  }
+  log.push('아이콘 선 두께 정리 ' + n + '개 (16px = 1.25, 크기 비례)');
+}
+async function icon(key, colorVar, scale, name) {
+  const comp = await figma.getNodeByIdAsync(ICON[key]);
+  let n;
+  if (comp && comp.type === 'COMPONENT') n = comp.createInstance();
+  else { n = figma.createFrame(); n.resize(16, 16); n.fills = []; }
+  n.name = name || 'Icon';
+  tint(n, colorVar);
+  if (scale && scale !== 1) n.rescale(scale);
+  keepStroke(n);
+  return n;
+}
+function exposeIcons(c) {
+  for (const i of c.findAll((n) => n.type === 'INSTANCE')) { try { i.isExposedInstance = true; } catch (e) { /* noop */ } }
+}
+
+// 문서 프레임 (1단계와 같은 모양)
+async function docFrame(name, idx) {
+  const old = section.children.find((c) => c.name === name && c.type === 'FRAME');
+  if (old) old.remove();
+  const f = AL('VERTICAL', name, 24, 48);
+  f.cornerRadius = 32; fillV(f, PRIM['white/100']);
+  section.appendChild(f); f.x = COL_X(idx); f.y = ROW_Y;
+  fixW(f, 1096);
+  f.appendChild(await T(name, 'Text Font/H3', PRIM['black/100']));
+  const d = figma.createRectangle(); d.name = 'Divider'; d.resize(1000, 1); fillV(d, PRIM['white/50']);
+  f.appendChild(d); d.layoutAlign = 'STRETCH';
+  return f;
+}
+async function group(parent, label, dark) {
+  const g = AL('VERTICAL', label, 10, 0);
+  parent.appendChild(g); g.layoutAlign = 'STRETCH';
+  g.appendChild(await T(label, 'Text Font/B2. Body', PRIM['black/100']));
+  const rows = AL('VERTICAL', 'Rows', 16, dark ? 32 : 24);
+  rows.cornerRadius = 16; fillV(rows, dark ? S('bg/canvas') : PRIM['white/80']);
+  g.appendChild(rows); rows.layoutAlign = 'STRETCH';
+  return rows;
+}
+async function table(rows, cols, data) {
+  const h = AL('HORIZONTAL', 'Header', 16, 0); rows.appendChild(h);
+  for (const [c, w] of cols) h.appendChild(await T(c, 'Text Font/C2. Caption', PRIM['black/20'], { w }));
+  for (const r of data) {
+    const row = AL('HORIZONTAL', String(r[0]), 16, 0); rows.appendChild(row);
+    for (let i = 0; i < cols.length; i++) {
+      row.appendChild(await T(String(r[i]), 'Text Font/B3. Body', i === 0 ? PRIM['black/100'] : PRIM['black/40'], { w: cols[i][1] }));
+    }
+  }
+}
+async function caption(panel, str) { panel.appendChild(await T(str, 'Text Font/C2. Caption', S('text/secondary'), { w: 900 })); }
+
+// variants → 컴포넌트 세트 + 격자 배치
+function combine(cells, panel, name) {
+  const set = figma.combineAsVariants(cells.map((c) => c.node), panel);
+  set.name = name;
+  set.fills = [];
+  set.strokes = [{ type: 'SOLID', color: { r: 0.592, g: 0.278, b: 1 } }];
+  set.dashPattern = [6, 4]; set.strokeWeight = 1; set.cornerRadius = 8;
+  const gapX = 24, gapY = 20, pad = 24, colW = {}, rowH = {};
+  for (const c of cells) {
+    colW[c.col] = Math.max(colW[c.col] || 0, c.node.width);
+    rowH[c.row] = Math.max(rowH[c.row] || 0, c.node.height);
+  }
+  const cx = {}, ry = {};
+  let acc = pad;
+  for (const k of Object.keys(colW).map(Number).sort((a, b) => a - b)) { cx[k] = acc; acc += colW[k] + gapX; }
+  const W = acc - gapX + pad;
+  acc = pad;
+  for (const k of Object.keys(rowH).map(Number).sort((a, b) => a - b)) { ry[k] = acc; acc += rowH[k] + gapY; }
+  const H = acc - gapY + pad;
+  for (const c of cells) { c.node.x = cx[c.col]; c.node.y = ry[c.row] + (rowH[c.row] - c.node.height) / 2; }
+  set.resize(W, H);
+  return set;
+}
+// variant 자신의 레이어만 (중첩 인스턴스 안쪽 레이어에는 속성을 걸 수 없다)
+function ownNodes(v, pred) {
+  return v.findAll(pred).filter((n) => { for (let p = n.parent; p && p !== v; p = p.parent) if (p.type === 'INSTANCE') return false; return true; });
+}
+function propText(set, prop, def, nodeName) {
+  const key = set.addComponentProperty(prop, 'TEXT', def);
+  for (const v of set.children) for (const n of ownNodes(v, (x) => x.type === 'TEXT' && x.name === nodeName)) {
+    n.componentPropertyReferences = Object.assign({}, n.componentPropertyReferences || {}, { characters: key });
+  }
+  return key;
+}
+function propBool(set, prop, def, nodeName) {
+  const key = set.addComponentProperty(prop, 'BOOLEAN', def);
+  for (const v of set.children) for (const n of ownNodes(v, (x) => x.name === nodeName)) {
+    n.visible = def;
+    n.componentPropertyReferences = Object.assign({}, n.componentPropertyReferences || {}, { visible: key });
+  }
+  return key;
+}
+function describe(set, text) { set.description = text; }
+
+// ---------------------------------------------------------------- BUTTON
+async function buildButtons() {
+  const f = await docFrame('BUTTON', 0);
+  // Button
+  let panel = await group(f, 'Button', true);
+  const VAR = {
+    Primary: { bg: ['action/primary', 'action/primary-hover', 'action/primary-pressed'], fg: 'text/on-action' },
+    Secondary: { bg: ['bg/surface-2', 'bg/surface-3', 'state/pressed'], fg: 'text/primary', stroke: 'border/default' },
+    Ghost: { bg: [null, 'state/hover', 'state/pressed'], fg: 'text/primary' },
+    Danger: { bg: ['action/danger', 'action/danger-hover', 'action/danger-pressed'], fg: 'text/on-danger' },
+  };
+  const SIZE = {
+    sm: { h: 28, hv: 'size/control/sm', px: 's-10', gap: 's-4', ts: 'Button Font/Medium/Small' },
+    md: { h: 32, hv: 'size/control/md', px: 's-12', gap: 's-6', ts: 'Button Font/Medium/Medium' },
+    lg: { h: 40, hv: 'size/control/lg', px: 's-16', gap: 's-8', ts: 'Button Font/Medium/Medium' },
+  };
+  const STATES = ['Default', 'Hover', 'Pressed', 'Focus', 'Disabled'];
+  let cells = [];
+  const vk = Object.keys(VAR), sk = Object.keys(SIZE);
+  for (let vi = 0; vi < vk.length; vi++) for (let si = 0; si < sk.length; si++) for (let ti = 0; ti < STATES.length; ti++) {
+    const v = VAR[vk[vi]], s = SIZE[sk[si]], st = STATES[ti];
+    const c = COMP(`Variant=${vk[vi]}, Size=${sk[si]}, State=${st}`, 'HORIZONTAL', 0, 0);
+    center(c);
+    padX(c, G(s.px)); c.setBoundVariable('itemSpacing', G(s.gap));
+    const bg = v.bg[st === 'Hover' ? 1 : st === 'Pressed' ? 2 : 0];
+    fillV(c, bg ? S(bg) : null);
+    if (v.stroke) strokeV(c, S(v.stroke));
+    if (st === 'Focus') strokeV(c, S('border/focus'), F('border/width/strong'), 'OUTSIDE');
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    c.appendChild(await icon('plus', S(v.fg), 1, 'Leading icon'));
+    c.appendChild(await T('Button', s.ts, S(v.fg), { name: 'Label' }));
+    c.appendChild(await icon('chevDown', S(v.fg), 1, 'Trailing icon'));
+    fixH(c, s.h); c.setBoundVariable('height', F(s.hv)); radius(c, 'md');
+    exposeIcons(c);
+    cells.push({ node: c, row: vi * 3 + si, col: ti });
+  }
+  let set = combine(cells, panel, 'Button');
+  propText(set, 'Label', 'Button', 'Label');
+  propBool(set, 'Leading icon', true, 'Leading icon');
+  propBool(set, 'Trailing icon', true, 'Trailing icon');
+  describe(set, '기본 버튼. Variant × Size(sm 28 / md 32 / lg 40) × State. 앞뒤 아이콘은 기본으로 켜져 있고, Leading/Trailing icon으로 끄거나 중첩 인스턴스의 Name으로 교체.');
+  await caption(panel, 'Variant (Primary · Secondary · Ghost · Danger) × Size (sm · md · lg) × State (Default · Hover · Pressed · Focus · Disabled)  |  Label(Text) · Leading/Trailing icon(Boolean)');
+
+  // Icon Button
+  panel = await group(f, 'Icon Button', true);
+  const IV = {
+    Ghost: { bg: [null, 'state/hover', 'state/selected'] },
+    Secondary: { bg: ['bg/surface-2', 'bg/surface-3', 'state/selected'], stroke: 'border/default' },
+  };
+  const IS = { sm: [28, 'size/control/sm', 'md', 1], md: [32, 'size/control/md', 'md', 1], lg: [40, 'size/control/lg', 'lg', 1.125] };
+  const IST = ['Default', 'Hover', 'Selected', 'Disabled'];
+  cells = [];
+  const ivk = Object.keys(IV), isk = Object.keys(IS);
+  for (let vi = 0; vi < ivk.length; vi++) for (let si = 0; si < isk.length; si++) for (let ti = 0; ti < IST.length; ti++) {
+    const v = IV[ivk[vi]], [px, hv, rk, sc] = IS[isk[si]], st = IST[ti];
+    const c = COMP(`Variant=${ivk[vi]}, Size=${isk[si]}, State=${st}`, 'HORIZONTAL', 0, 0);
+    center(c);
+    const bg = v.bg[st === 'Hover' ? 1 : st === 'Selected' ? 2 : 0];
+    fillV(c, bg ? S(bg) : null);
+    if (v.stroke) strokeV(c, S(v.stroke));
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    c.appendChild(await icon('plus', S(st === 'Default' || st === 'Disabled' ? 'icon/secondary' : 'icon/primary'), sc, 'Icon'));
+    fixBoth(c, px, px); c.setBoundVariable('width', F(hv)); c.setBoundVariable('height', F(hv)); radius(c, rk);
+    exposeIcons(c);
+    cells.push({ node: c, row: vi * 3 + si, col: ti });
+  }
+  set = combine(cells, panel, 'Icon Button');
+  describe(set, '아이콘 전용 버튼 (레일, 툴바). lg는 radius/lg + 20px 아이콘.');
+  await caption(panel, 'Variant (Ghost · Secondary) × Size (sm 28 · md 32 · lg 40) × State (Default · Hover · Selected · Disabled)');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Button', 'Variant · Size · State · Label · Leading/Trailing icon', 'action/*, bg/surface-2·3, state/*, border/focus, radius/md, s-10·12·16'],
+    ['Icon Button', 'Variant · Size · State', 'state/hover·selected, icon/primary·secondary, radius/md·lg'],
+  ]);
+  return f;
+}
+
+// ---------------------------------------------------------------- INPUT & SELECT
+async function inputField(parentVertical, opts) {
+  // opts: h, hv, state, valueText, trailing, vertical(textarea)
+  const st = opts.state;
+  const field = AL(opts.vertical ? 'VERTICAL' : 'HORIZONTAL', 'Field', 0, 0);
+  parentVertical.appendChild(field); field.layoutAlign = 'STRETCH';
+  // 양옆 10 · (Textarea) 위아래 10 — 글자가 테두리에 붙어 보이지 않게 사방을 같게
+  padX(field, G('s-10'));
+  field.setBoundVariable('itemSpacing', G('s-8'));
+  if (opts.vertical) { field.setBoundVariable('paddingTop', G('s-10')); field.setBoundVariable('paddingBottom', G('s-10')); }
+  else field.counterAxisAlignItems = 'CENTER';
+  fillV(field, S(st === 'Hover' ? 'state/hover' : 'bg/field'));
+  // 포커스: 굵기는 그대로 1px, 색만 border/focus로 (2px 밝은 테두리는 너무 튐)
+  if (st === 'Focus' || st === 'Open') strokeV(field, S('border/focus'));
+  else if (st === 'Error') strokeV(field, S('feedback/danger'));
+  else strokeV(field, S(st === 'Hover' ? 'border/strong' : 'border/default'));
+  radius(field, 'md');
+  if (!opts.vertical && opts.leading) field.appendChild(await icon('search', S('icon/secondary'), 1, 'Leading icon'));
+  const val = await T(opts.valueText, 'Text Font/B3. Body', S(opts.valueColor || 'text/tertiary'), { name: 'Value' });
+  field.appendChild(val);
+  if (opts.vertical) { val.layoutAlign = 'STRETCH'; val.textAutoResize = 'HEIGHT'; } else val.layoutGrow = 1;
+  if (opts.trailing) field.appendChild(await icon(opts.trailing, S('icon/secondary'), 1, 'Trailing icon'));
+  // 아이콘은 사방 여백을 위아래와 같게: 32 높이 - 16 아이콘 → 8
+  if (opts.trailing && !opts.vertical) field.setBoundVariable('paddingRight', G('s-8'));
+  if (opts.vertical) { field.primaryAxisSizingMode = 'FIXED'; field.resize(field.width, opts.h); }
+  else { field.counterAxisSizingMode = 'FIXED'; field.resize(field.width, opts.h); if (opts.hv) field.setBoundVariable('height', F(opts.hv)); }
+  // layoutAlign STRETCH만으로는 hug 폭이 이겨서 필드가 글자 길이에 맞춰 줄어든다 → Fill container로 고정
+  field.layoutSizingHorizontal = 'FILL';
+  return field;
+}
+async function buildInputs() {
+  const f = await docFrame('INPUT & SELECT', 1);
+  // Input
+  let panel = await group(f, 'Input', true);
+  const SZ = { md: [32, 'size/control/md'], lg: [40, 'size/control/lg'] };
+  const ST = ['Default', 'Hover', 'Focus', 'Error', 'Disabled'];
+  let cells = [];
+  const szk = Object.keys(SZ);
+  for (let si = 0; si < szk.length; si++) for (let ti = 0; ti < ST.length; ti++) {
+    const st = ST[ti];
+    const c = COMP(`Size=${szk[si]}, State=${st}`, 'VERTICAL', 8, 0);
+    c.appendChild(await T('Label', 'Text Font/LABEL', S('text/secondary'), { name: 'Label' }));
+    await inputField(c, { h: SZ[szk[si]][0], hv: SZ[szk[si]][1], state: st, valueText: 'Placeholder', leading: true });
+    c.appendChild(await T('Helper text', 'Text Font/C1. Caption', S(st === 'Error' ? 'feedback/danger' : 'text/tertiary'), { name: 'Helper' }));
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    fixW(c, 280);
+    exposeIcons(c);
+    cells.push({ node: c, row: ti, col: si });
+  }
+  let set = combine(cells, panel, 'Input');
+  propText(set, 'Label', 'Label', 'Label'); propText(set, 'Placeholder', 'Placeholder', 'Value'); propText(set, 'Helper', 'Helper text', 'Helper');
+  propBool(set, 'Show label', true, 'Label'); propBool(set, 'Show helper', true, 'Helper'); propBool(set, 'Leading icon', false, 'Leading icon');
+  describe(set, '텍스트 입력. 검색 바는 Leading icon을 켜서 사용.');
+  await caption(panel, 'Size (md 32 · lg 40) × State (Default · Hover · Focus · Error · Disabled)  |  Label · Placeholder · Helper(Text) · Show label · Show helper · Leading icon(Boolean)');
+
+  // Textarea
+  panel = await group(f, 'Textarea', true);
+  const TST = ['Default', 'Focus', 'Error', 'Disabled'];
+  cells = [];
+  for (let i = 0; i < TST.length; i++) {
+    const st = TST[i];
+    const c = COMP(`State=${st}`, 'VERTICAL', 8, 0);
+    c.appendChild(await T('Label', 'Text Font/LABEL', S('text/secondary'), { name: 'Label' }));
+    await inputField(c, { h: 96, state: st, valueText: 'Placeholder', vertical: true });
+    c.appendChild(await T('Helper text', 'Text Font/C1. Caption', S(st === 'Error' ? 'feedback/danger' : 'text/tertiary'), { name: 'Helper' }));
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    fixW(c, 280);
+    cells.push({ node: c, row: Math.floor(i / 2), col: i % 2 });
+  }
+  set = combine(cells, panel, 'Textarea');
+  propText(set, 'Label', 'Label', 'Label'); propText(set, 'Placeholder', 'Placeholder', 'Value'); propText(set, 'Helper', 'Helper text', 'Helper');
+  propBool(set, 'Show label', true, 'Label'); propBool(set, 'Show helper', true, 'Helper');
+  await caption(panel, 'State (Default · Focus · Error · Disabled)  |  높이 96, 패딩 s-10 (사방)');
+
+  // Select
+  panel = await group(f, 'Select', true);
+  const SST = ['Default', 'Hover', 'Open', 'Disabled'];
+  cells = [];
+  for (let i = 0; i < SST.length; i++) {
+    const st = SST[i];
+    const c = COMP(`State=${st}`, 'VERTICAL', 0, 0);
+    await inputField(c, { h: 32, hv: 'size/control/md', state: st, valueText: 'General Knowledge', valueColor: 'text/primary', trailing: st === 'Open' ? 'chevUp' : 'chevDown' });
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    fixW(c, 240);
+    cells.push({ node: c, row: Math.floor(i / 2), col: i % 2 });
+  }
+  set = combine(cells, panel, 'Select');
+  propText(set, 'Value', 'General Knowledge', 'Value');
+  describe(set, '드롭다운 트리거. 열린 상태에서는 아래에 Menu를 4px 띄워 배치.');
+  await caption(panel, 'State (Default · Hover · Open · Disabled)  |  Value(Text)');
+
+  // Menu Item
+  panel = await group(f, 'Menu Item & Menu', true);
+  const MST = ['Default', 'Hover', 'Selected', 'Disabled'];
+  cells = [];
+  for (let i = 0; i < MST.length; i++) {
+    const st = MST[i];
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 0, 0);
+    c.counterAxisAlignItems = 'CENTER';
+    padX(c, G('s-8')); c.setBoundVariable('itemSpacing', G('s-8'));
+    // 메뉴는 떠 있는 면 위: hover = state/hover-raised, 선택은 배경 없이 체크로만 (macOS 메뉴처럼)
+    fillV(c, st === 'Hover' ? S('state/hover-raised') : null);
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    c.appendChild(await icon('folder', S(st === 'Default' || st === 'Disabled' ? 'icon/secondary' : 'icon/primary'), 1, 'Leading icon'));
+    const lab = await T('Menu item', 'Text Font/B3. Body', S('text/primary'), { name: 'Label' });
+    c.appendChild(lab); lab.layoutGrow = 1;
+    const chk = await icon('check', S('icon/primary'), 1, 'Check'); chk.visible = st === 'Selected';
+    c.appendChild(chk);
+    c.resize(212, 32); c.primaryAxisSizingMode = 'FIXED'; c.counterAxisSizingMode = 'FIXED';
+    c.setBoundVariable('height', F('size/control/md')); radius(c, 'md');
+    exposeIcons(c);
+    cells.push({ node: c, row: Math.floor(i / 2), col: i % 2 });
+  }
+  const itemSet = combine(cells, panel, 'Menu Item');
+  const labelKey = propText(itemSet, 'Label', 'Menu item', 'Label');
+  propBool(itemSet, 'Leading icon', true, 'Leading icon');
+  describe(itemSet, '메뉴/드롭다운 항목. 높이 32, radius/md (= Menu radius/lg 12 − 패딩 4). Hover = state/hover-raised, Selected = 체크만 (배경 없음).');
+
+  // Menu (조합 컴포넌트)
+  const menu = COMP('Menu', 'VERTICAL', 2, 4);
+  fixW(menu, 220);
+  fillV(menu, S('bg/surface-2')); strokeV(menu, S('border/default')); radius(menu, 'lg');
+  if (FX['Shadow/400']) await menu.setEffectStyleIdAsync(FX['Shadow/400'].id);
+  for (const [lab, st] of [['Open', 'Hover'], ['Rename', 'Default'], ['Duplicate', 'Selected'], ['Archive', 'Disabled']]) {
+    const v = itemSet.children.find((x) => x.name === 'State=' + st);
+    const inst = v.createInstance();
+    menu.appendChild(inst); inst.layoutAlign = 'STRETCH';
+    try { inst.setProperties({ [labelKey]: lab }); } catch (e) { /* 폰트 미설치 시 기본 라벨 유지 */ }
+  }
+  menu.description = 'Menu Item 인스턴스를 담는 팝오버. Elevation Level 2 (surface-2 + border/default + Shadow/400).';
+  panel.appendChild(menu);
+  await caption(panel, 'Menu Item: State (Default · Hover · Selected · Disabled) | Label(Text) · Leading icon(Boolean)   ·   Menu: padding 4 · gap 2 · radius/lg · Shadow/400');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Input', 'Size · State · Label · Placeholder · Helper · Leading icon', 'bg/field, border/default·strong·focus, feedback/danger, radius/md'],
+    ['Textarea', 'State · Label · Placeholder · Helper', 'Input과 동일, 높이 96'],
+    ['Select', 'State · Value', 'Input 필드 + chevron, Open = border/focus'],
+    ['Menu Item / Menu', 'State · Label · Leading icon', 'state/hover-raised, check, bg/surface-2, Shadow/400'],
+  ]);
+  return f;
+}
+
+// ---------------------------------------------------------------- SELECTION CONTROLS
+async function controlLabel(c) { c.appendChild(await T('Label', 'Text Font/B3. Body', S('text/primary'), { name: 'Label' })); }
+async function buildSelection() {
+  const f = await docFrame('SELECTION CONTROLS', 2);
+  const ST = ['Default', 'Hover', 'Disabled'];
+
+  // Checkbox
+  let panel = await group(f, 'Checkbox', true);
+  let cells = [];
+  const CH = ['Off', 'On', 'Indeterminate'];
+  for (let ci = 0; ci < CH.length; ci++) for (let ti = 0; ti < ST.length; ti++) {
+    const ch = CH[ci], st = ST[ti];
+    const c = COMP(`Checked=${ch}, State=${st}`, 'HORIZONTAL', 8, 0); c.counterAxisAlignItems = 'CENTER';
+    c.setBoundVariable('itemSpacing', G('s-8'));
+    const box = AL('HORIZONTAL', 'Box', 0, 0); center(box); fixBoth(box, 16, 16); radius(box, 'xs');
+    if (ch === 'Off') { fillV(box, S(st === 'Hover' ? 'state/hover' : 'bg/field')); strokeV(box, S('border/strong')); }
+    else { fillV(box, S(st === 'Hover' ? 'action/primary-hover' : 'action/primary')); }
+    if (ch === 'On') box.appendChild(await icon('check', S('text/on-action'), 0.75, 'Check'));
+    if (ch === 'Indeterminate') { const r = figma.createRectangle(); r.name = 'Dash'; r.resize(8, 2); r.cornerRadius = 1; fillV(r, S('text/on-action')); box.appendChild(r); }
+    c.appendChild(box); await controlLabel(c);
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    cells.push({ node: c, row: ci, col: ti });
+  }
+  let set = combine(cells, panel, 'Checkbox');
+  propText(set, 'Label', 'Label', 'Label'); propBool(set, 'Show label', true, 'Label');
+  await caption(panel, 'Checked (Off · On · Indeterminate) × State (Default · Hover · Disabled)  |  박스 16, radius/xs');
+
+  // Radio
+  panel = await group(f, 'Radio', true);
+  cells = [];
+  for (let ci = 0; ci < 2; ci++) for (let ti = 0; ti < ST.length; ti++) {
+    const on = ci === 1, st = ST[ti];
+    const c = COMP(`Checked=${on ? 'On' : 'Off'}, State=${st}`, 'HORIZONTAL', 8, 0); c.counterAxisAlignItems = 'CENTER';
+    c.setBoundVariable('itemSpacing', G('s-8'));
+    const dot = AL('HORIZONTAL', 'Circle', 0, 0); center(dot); fixBoth(dot, 16, 16); radius(dot, 'full');
+    if (!on) { fillV(dot, S(st === 'Hover' ? 'state/hover' : 'bg/field')); strokeV(dot, S('border/strong')); }
+    else {
+      fillV(dot, S(st === 'Hover' ? 'action/primary-hover' : 'action/primary'));
+      const e = figma.createEllipse(); e.name = 'Dot'; e.resize(6, 6); fillV(e, S('text/on-action')); dot.appendChild(e);
+    }
+    c.appendChild(dot); await controlLabel(c);
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    cells.push({ node: c, row: ci, col: ti });
+  }
+  set = combine(cells, panel, 'Radio');
+  propText(set, 'Label', 'Label', 'Label'); propBool(set, 'Show label', true, 'Label');
+  await caption(panel, 'Checked (Off · On) × State (Default · Hover · Disabled)');
+
+  // Switch
+  panel = await group(f, 'Switch', true);
+  cells = [];
+  for (let ci = 0; ci < 2; ci++) for (let ti = 0; ti < ST.length; ti++) {
+    const on = ci === 1, st = ST[ti];
+    const c = COMP(`Checked=${on ? 'On' : 'Off'}, State=${st}`, 'HORIZONTAL', 8, 0); c.counterAxisAlignItems = 'CENTER';
+    c.setBoundVariable('itemSpacing', G('s-8'));
+    const tr = AL('HORIZONTAL', 'Track', 0, 2); fixBoth(tr, 32, 18); radius(tr, 'full');
+    tr.counterAxisAlignItems = 'CENTER'; tr.primaryAxisAlignItems = on ? 'MAX' : 'MIN';
+    if (on) fillV(tr, S(st === 'Hover' ? 'action/primary-hover' : 'action/primary'));
+    else { fillV(tr, S('control/track-off')); if (st === 'Hover') strokeV(tr, S('border/strong')); }
+    const k = figma.createEllipse(); k.name = 'Knob'; k.resize(14, 14); fillV(k, S(on ? 'text/on-action' : 'control/knob')); tr.appendChild(k);
+    c.appendChild(tr); await controlLabel(c);
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    cells.push({ node: c, row: ci, col: ti });
+  }
+  set = combine(cells, panel, 'Switch');
+  propText(set, 'Label', 'Label', 'Label'); propBool(set, 'Show label', true, 'Label');
+  await caption(panel, 'Checked (Off · On) × State (Default · Hover · Disabled)  |  트랙 32×18, 노브 14, radius/full');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Checkbox', 'Checked · State · Label · Show label', 'bg/field, border/strong, action/primary, text/on-action, radius/xs'],
+    ['Radio', 'Checked · State · Label · Show label', 'action/primary, control/knob, radius/full'],
+    ['Switch', 'Checked · State · Label · Show label', 'control/track-off, action/primary, control/knob'],
+  ]);
+  return f;
+}
+
+// ---------------------------------------------------------------- BADGE & TAG
+async function buildBadges() {
+  const f = await docFrame('BADGE & TAG', 3);
+
+  // Badge (count)
+  let panel = await group(f, 'Badge', true);
+  let cells = [];
+  const BV = { Neutral: ['bg/surface-3', 'text/primary'], Brand: ['brand/bg', 'brand/fg'], Danger: ['feedback/danger-bg', 'feedback/danger'] };
+  let i = 0;
+  for (const k of Object.keys(BV)) {
+    const c = COMP(`Variant=${k}`, 'HORIZONTAL', 0, 0); center(c);
+    padX(c, G('s-6')); fillV(c, S(BV[k][0]));
+    c.appendChild(await T('10', 'Text Font/C2. Caption', S(BV[k][1]), { name: 'Count' }));
+    fixH(c, 24); c.setBoundVariable('height', F('size/control/xs')); c.minWidth = 24; radius(c, 'sm');
+    cells.push({ node: c, row: 0, col: i++ });
+  }
+  let set = combine(cells, panel, 'Badge');
+  propText(set, 'Count', '10', 'Count');
+  describe(set, '숫자 배지 (트리 아이템 카운트 등). 높이 24, 최소 폭 24, radius/sm.');
+  await caption(panel, 'Variant (Neutral · Brand · Danger)  |  Count(Text)');
+
+  // Tag
+  panel = await group(f, 'Tag', true);
+  cells = [];
+  const TV = {
+    Neutral: ['bg/surface-3', 'text/secondary'], Brand: ['brand/bg', 'brand/fg'], Success: ['feedback/success-bg', 'feedback/success'],
+    Warning: ['feedback/warning-bg', 'feedback/warning'], Danger: ['feedback/danger-bg', 'feedback/danger'], Info: ['feedback/info-bg', 'feedback/info'],
+  };
+  i = 0;
+  for (const k of Object.keys(TV)) {
+    const c = COMP(`Color=${k}`, 'HORIZONTAL', 0, 0); c.counterAxisAlignItems = 'CENTER';
+    padX(c, G('s-8')); c.setBoundVariable('itemSpacing', G('s-4')); fillV(c, S(TV[k][0]));
+    const dot = figma.createEllipse(); dot.name = 'Dot'; dot.resize(6, 6); fillV(dot, S(TV[k][1])); c.appendChild(dot);
+    c.appendChild(await T(k, 'Text Font/C2. Caption', S(TV[k][1]), { name: 'Label' }));
+    c.appendChild(await icon('x', S(TV[k][1]), 0.75, 'Remove'));
+    fixH(c, 24); c.setBoundVariable('height', F('size/control/xs')); radius(c, 'sm');
+    cells.push({ node: c, row: Math.floor(i / 3), col: i % 3 }); i++;
+  }
+  set = combine(cells, panel, 'Tag');
+  propText(set, 'Label', 'Tag', 'Label'); propBool(set, 'Dot', true, 'Dot'); propBool(set, 'Removable', false, 'Remove');
+  await caption(panel, 'Color (Neutral · Brand · Success · Warning · Danger · Info)  |  Label(Text) · Dot · Removable(Boolean)');
+
+  // Chip
+  panel = await group(f, 'Chip', true);
+  cells = [];
+  const CST = ['Default', 'Hover'];
+  for (let si = 0; si < 2; si++) for (let ti = 0; ti < CST.length; ti++) {
+    const on = si === 1, st = CST[ti];
+    const c = COMP(`Selected=${on ? 'On' : 'Off'}, State=${st}`, 'HORIZONTAL', 0, 0); c.counterAxisAlignItems = 'CENTER';
+    padX(c, G('s-12')); c.setBoundVariable('itemSpacing', G('s-6'));
+    if (on) { fillV(c, S('brand/bg')); if (st === 'Hover') strokeV(c, S('border/focus')); }
+    else { fillV(c, st === 'Hover' ? S('state/hover') : null); strokeV(c, S('border/default')); }
+    const ck = await icon('check', S(on ? 'brand/fg' : 'icon/secondary'), 0.75, 'Check'); ck.visible = on; c.appendChild(ck);
+    c.appendChild(await T('Filter', 'Text Font/B4. Body', S(on ? 'brand/fg' : 'text/secondary'), { name: 'Label' }));
+    fixH(c, 28); c.setBoundVariable('height', F('size/control/sm')); radius(c, 'full');
+    cells.push({ node: c, row: si, col: ti });
+  }
+  set = combine(cells, panel, 'Chip');
+  propText(set, 'Label', 'Filter', 'Label');
+  describe(set, '필터/선택 칩. 선택 시 brand/bg + 체크.');
+  await caption(panel, 'Selected (Off · On) × State (Default · Hover)  |  Label(Text)');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Badge', 'Variant · Count', 'bg/surface-3, brand/*, feedback/danger*, radius/sm, control/xs'],
+    ['Tag', 'Color · Label · Dot · Removable', 'feedback/*-bg + feedback/*, radius/sm'],
+    ['Chip', 'Selected · State · Label', 'border/default, brand/bg·fg, radius/full, control/sm'],
+  ]);
+  return f;
+}
+
+// ---------------------------------------------------------------- CARD
+async function buildCards() {
+  const f = await docFrame('CARD', 4);
+  const panel = await group(f, 'Card', true);
+  const CS = { Default: ['bg/surface-1', 'border/subtle'], Hover: ['bg/surface-2', 'border/default'], Selected: ['bg/surface-2', 'border/strong'] };
+  const cells = [];
+  let i = 0;
+  for (const st of Object.keys(CS)) {
+    const c = COMP(`State=${st}`, 'VERTICAL', 12, 0);
+    c.setBoundVariable('itemSpacing', G('s-12'));
+    for (const p of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft']) c.setBoundVariable(p, G('s-16'));
+    fillV(c, S(CS[st][0])); strokeV(c, S(CS[st][1])); radius(c, 'lg');
+    const th = AL('HORIZONTAL', 'Thumbnail', 0, 0); center(th);
+    c.appendChild(th); th.layoutAlign = 'STRETCH';
+    th.counterAxisSizingMode = 'FIXED'; th.resize(208, 120);
+    fillV(th, S('bg/surface-3')); radius(th, 'md');
+    th.appendChild(await icon('folder', S('icon/secondary'), 2, 'Icon'));
+    const txt = AL('VERTICAL', 'Text', 2, 0); c.appendChild(txt); txt.layoutAlign = 'STRETCH';
+    txt.appendChild(await T('Onboarding', 'Text Font/B4. Body', S('text/primary'), { name: 'Title' }));
+    txt.appendChild(await T('15 Files', 'Text Font/C1. Caption', S('text/secondary'), { name: 'Meta' }));
+    fixW(c, 240);
+    exposeIcons(c);
+    cells.push({ node: c, row: 0, col: i++ });
+  }
+  const set = combine(cells, panel, 'Card');
+  propText(set, 'Title', 'Onboarding', 'Title'); propText(set, 'Meta', '15 Files', 'Meta'); propBool(set, 'Thumbnail', true, 'Thumbnail');
+  describe(set, '폴더/콘텐츠 카드. Elevation Level 0 (surface-1 + border/subtle), 패딩 s-16, radius/lg.');
+  await caption(panel, 'State (Default · Hover · Selected)  |  Title · Meta(Text) · Thumbnail(Boolean)  |  폭 240, 카드 사이 s-16');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['State', 180], ['Surface', 380], ['Border', 360]], [
+    ['Default', 'color/bg/surface-1', 'color/border/subtle'],
+    ['Hover', 'color/bg/surface-2', 'color/border/default'],
+    ['Selected', 'color/bg/surface-2', 'color/border/strong'],
+  ]);
+  return f;
+}
+
+// ================================================================ 3단계 (Lumen 카탈로그 기준)
+// 2단계 세트(Button · Badge · Icon Button · Menu)를 인스턴스로 재사용한다.
+function setOf(name) { return section.findOne((n) => n.type === 'COMPONENT_SET' && n.name === name); }
+function compOf(name) { return section.findOne((n) => n.type === 'COMPONENT' && n.parent.type !== 'COMPONENT_SET' && n.name === name); }
+// 세트의 variant 인스턴스. props는 속성 이름(접미사 #id 없이)으로 받는다.
+function inst(setName, variant, props) {
+  const s = setOf(setName) || setOf3[setName];
+  if (!s) throw new Error('세트 없음: ' + setName);
+  const v = s.children.find((c) => c.name === variant);
+  if (!v) throw new Error(`variant 없음: ${setName} / ${variant}`);
+  const i = v.createInstance();
+  if (props) applyProps(i, s, props);
+  return i;
+}
+const setOf3 = {}; // 이번 실행에서 만든 세트 (section.findOne 보다 빠르고 확실하게)
+function applyProps(i, s, props) {
+  const defs = s.componentPropertyDefinitions;
+  const p = {};
+  for (const [k, val] of Object.entries(props)) {
+    const key = Object.keys(defs).find((d) => d.split('#')[0] === k);
+    if (key) p[key] = val;
+  }
+  if (Object.keys(p).length) i.setProperties(p);
+}
+async function swapIcon(instance, nestedName, key, colorVar) {
+  const n = instance.findOne((x) => x.type === 'INSTANCE' && x.name === nestedName);
+  const comp = await figma.getNodeByIdAsync(ICON[key]);
+  if (n && comp) { n.swapComponent(comp); if (colorVar) tint(n, colorVar); }
+}
+function hline(n, colorVar, side) { // 한쪽 테두리만 1px
+  n.strokes = [paint(colorVar)]; n.strokeAlign = 'INSIDE';
+  n.strokeTopWeight = 0; n.strokeBottomWeight = 0; n.strokeLeftWeight = 0; n.strokeRightWeight = 0;
+  n['stroke' + side + 'Weight'] = 1;
+}
+const textOf = (n, name) => n.findOne((x) => x.type === 'TEXT' && x.name === name);
+
+// ---------------------------------------------------------------- DATA DISPLAY: Avatar · List Item · Table
+async function buildDataDisplay() {
+  const f = await docFrame('DATA DISPLAY', 0);
+
+  // Avatar
+  let panel = await group(f, 'Avatar', true);
+  const SZ = { xs: [20, 'Text Font/C3. Caption'], sm: [24, 'Text Font/C2. Caption'], md: [32, 'Text Font/B4. Body'], lg: [40, 'Text Font/S2. Subtitle'] };
+  const TONE = { Neutral: ['bg/surface-3', 'text/secondary'], Brand: ['brand/bg', 'brand/fg'], Success: ['feedback/success-bg', 'feedback/success'], Info: ['feedback/info-bg', 'feedback/info'] };
+  let cells = [];
+  const tk = Object.keys(TONE), sk = Object.keys(SZ);
+  for (let ti = 0; ti < tk.length; ti++) for (let si = 0; si < sk.length; si++) {
+    const [px, ts] = SZ[sk[si]], [bg, fg] = TONE[tk[ti]];
+    const c = COMP(`Size=${sk[si]}, Tone=${tk[ti]}`, 'HORIZONTAL', 0, 0); center(c);
+    fillV(c, S(bg)); radius(c, 'full');
+    c.appendChild(await T('A', ts, S(fg), { name: 'Initials' }));
+    fixBoth(c, px, px);
+    cells.push({ node: c, row: ti, col: si });
+  }
+  let set = combine(cells, panel, 'Avatar'); setOf3['Avatar'] = set;
+  propText(set, 'Initials', 'A', 'Initials');
+  describe(set, '이니셜 아바타. 이미지가 없을 때의 폴백. 코드에서는 이름으로 톤을 자동 선택.');
+  // Avatar Group
+  const grp = COMP('Avatar Group', 'HORIZONTAL', -8, 0);
+  for (const [t, ini] of [['Brand', 'K'], ['Success', 'A'], ['Info', 'M']]) {
+    const a = inst('Avatar', `Size=md, Tone=${t}`, { Initials: ini });
+    strokeV(a, S('bg/canvas'), F('border/width/strong'), 'OUTSIDE'); grp.appendChild(a);
+  }
+  const more = inst('Avatar', 'Size=md, Tone=Neutral', { Initials: '+2' });
+  strokeV(more, S('bg/canvas'), F('border/width/strong'), 'OUTSIDE'); grp.appendChild(more);
+  grp.description = '겹친 아바타 + 남은 수. 사이 -8, 바깥 링 2px(bg/canvas).';
+  panel.appendChild(grp);
+  await caption(panel, 'Avatar: Size (xs 20 · sm 24 · md 32 · lg 40) × Tone (Neutral · Brand · Success · Info) | Initials(Text)   ·   Avatar Group: 간격 -8, 링 2px');
+
+  // List Item
+  panel = await group(f, 'List Item', true);
+  cells = [];
+  const LST = ['Default', 'Hover', 'Selected'];
+  for (let li = 0; li < 2; li++) for (let ti = 0; ti < LST.length; ti++) {
+    const two = li === 1, st = LST[ti];
+    const c = COMP(`Lines=${two ? 'Two' : 'One'}, State=${st}`, 'HORIZONTAL', 12, 0);
+    c.counterAxisAlignItems = 'CENTER'; padX(c, G('s-12')); c.setBoundVariable('itemSpacing', G('s-12'));
+    fillV(c, st === 'Hover' ? S('state/hover') : st === 'Selected' ? S('state/selected') : null);
+    const av = inst('Avatar', two ? 'Size=md, Tone=Success' : 'Size=sm, Tone=Brand', { Initials: two ? 'A' : 'K' }); av.name = 'Leading'; c.appendChild(av);
+    const txt = AL('VERTICAL', 'Text', 0, 0); c.appendChild(txt); txt.layoutGrow = 1;
+    txt.appendChild(await T(two ? 'Anton Weber' : 'kevin@mail.com', two ? 'Text Font/B4. Body' : 'Text Font/B3. Body', S('text/primary'), { name: 'Title' }));
+    if (two) txt.appendChild(await T('antonwe@gmail.com', 'Text Font/C1. Caption', S('text/secondary'), { name: 'Description' }));
+    c.appendChild(await T('2d', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Meta' }));
+    c.appendChild(await icon('chevRight', S('icon/secondary'), 1, 'Trailing'));
+    c.resize(320, two ? 56 : 40); c.primaryAxisSizingMode = 'FIXED'; c.counterAxisSizingMode = 'FIXED'; radius(c, 'md');
+    exposeIcons(c);
+    cells.push({ node: c, row: ti, col: li });
+  }
+  set = combine(cells, panel, 'List Item'); setOf3['List Item'] = set;
+  propText(set, 'Title', 'Anton Weber', 'Title'); propText(set, 'Meta', '2d', 'Meta');
+  propBool(set, 'Leading', true, 'Leading'); propBool(set, 'Show meta', true, 'Meta'); propBool(set, 'Trailing', true, 'Trailing');
+  describe(set, '목록 행. 한 줄 40 / 두 줄 56. 행 사이는 선 대신 여백.');
+  await caption(panel, 'Lines (One 40 · Two 56) × State (Default · Hover · Selected) | Title · Meta(Text) · Leading · Show meta · Trailing(Boolean)');
+
+  // Table: Header Cell · Row · Table
+  panel = await group(f, 'Table', true);
+  cells = [];
+  const SORT = ['None', 'Asc', 'Desc'];
+  for (let i = 0; i < SORT.length; i++) {
+    const c = COMP(`Sort=${SORT[i]}`, 'HORIZONTAL', 4, 0); c.counterAxisAlignItems = 'CENTER';
+    c.appendChild(await T('Name', 'Text Font/B3. Body', S(SORT[i] === 'None' ? 'text/secondary' : 'text/primary'), { name: 'Label' }));
+    if (SORT[i] !== 'None') c.appendChild(await icon(SORT[i] === 'Asc' ? 'arrowUp' : 'arrowDown', S('icon/secondary'), 0.875, 'Sort icon'));
+    fixH(c, 40);
+    cells.push({ node: c, row: 0, col: i });
+  }
+  const headSet = combine(cells, panel, 'Table Header Cell'); setOf3['Table Header Cell'] = headSet;
+  propText(headSet, 'Label', 'Name', 'Label');
+  cells = [];
+  const RST = ['Default', 'Hover', 'Selected'];
+  for (let i = 0; i < RST.length; i++) {
+    const st = RST[i];
+    const r = COMP(`State=${st}`, 'HORIZONTAL', 16, 0); r.counterAxisAlignItems = 'CENTER';
+    padX(r, G('s-16')); r.setBoundVariable('itemSpacing', G('s-16'));
+    fillV(r, st === 'Hover' ? S('state/hover') : st === 'Selected' ? S('state/selected') : null);
+    hline(r, S('border/subtle'), 'Bottom');
+    const nameCell = AL('HORIZONTAL', 'Cell/Name', 8, 0); nameCell.counterAxisAlignItems = 'CENTER'; r.appendChild(nameCell); nameCell.layoutGrow = 1;
+    nameCell.appendChild(await icon('fileText', S('icon/secondary'), 1, 'File icon'));
+    nameCell.appendChild(await T('Onboarding-Guide.pdf', 'Text Font/B3. Body', S('text/primary'), { name: 'Name' }));
+    const userCell = AL('HORIZONTAL', 'Cell/User', 8, 0); userCell.counterAxisAlignItems = 'CENTER'; r.appendChild(userCell);
+    userCell.appendChild(inst('Avatar', 'Size=sm, Tone=Brand', { Initials: 'K' }));
+    userCell.appendChild(await T('kevin@mail.com', 'Text Font/B3. Body', S('text/primary'), { name: 'User' }));
+    userCell.counterAxisSizingMode = 'AUTO'; userCell.primaryAxisSizingMode = 'FIXED'; userCell.resize(240, userCell.height);
+    const metaCell = await T('2 days ago', 'Text Font/B3. Body', S('text/secondary'), { name: 'Modified', w: 120 }); r.appendChild(metaCell);
+    r.resize(872, 48); r.primaryAxisSizingMode = 'FIXED'; r.counterAxisSizingMode = 'FIXED';
+    exposeIcons(r);
+    cells.push({ node: r, row: i, col: 0 });
+  }
+  const rowSet = combine(cells, panel, 'Table Row'); setOf3['Table Row'] = rowSet;
+  const nameKey = propText(rowSet, 'Name', 'Onboarding-Guide.pdf', 'Name');
+  const userKey = propText(rowSet, 'User', 'kevin@mail.com', 'User');
+  const modKey = propText(rowSet, 'Modified', '2 days ago', 'Modified');
+  describe(rowSet, '표 행 48. 열: Name(채움) · Added By 240 · Modified 120, 사이 s-16.');
+  // Table (조합)
+  const tbl = COMP('Table', 'VERTICAL', 0, 0);
+  fillV(tbl, S('bg/surface-1')); strokeV(tbl, S('border/subtle')); radius(tbl, 'lg'); tbl.clipsContent = true;
+  const head = AL('HORIZONTAL', 'Header', 16, 0); tbl.appendChild(head); head.counterAxisAlignItems = 'CENTER';
+  padX(head, G('s-16')); hline(head, S('border/subtle'), 'Bottom');
+  for (const [label, sort, w] of [['Name', 'Asc', 0], ['Added By', 'None', 240], ['Modified', 'None', 120]]) {
+    const h = inst('Table Header Cell', `Sort=${sort}`, { Label: label }); head.appendChild(h);
+    if (w) { h.resize(w, h.height); } else h.layoutGrow = 1;
+  }
+  for (const [n, u, m, st] of [['Onboarding-Guide.pdf', 'kevin@mail.com', '2 days ago', 'Default'], ['Product-Roadmap.docx', 'antonwe@gmail.com', 'Yesterday', 'Hover'], ['Team-Interviews.mp4', 'mia@mail.com', 'Mar 4', 'Default']]) {
+    const row = inst('Table Row', `State=${st}`); tbl.appendChild(row);
+    try { row.setProperties({ [nameKey]: n, [userKey]: u, [modKey]: m }); } catch (e) { /* 폰트 없으면 기본값 */ }
+  }
+  fixW(tbl, 872); head.layoutSizingHorizontal = 'FILL';
+  tbl.description = 'Header Cell + Row 조합. 바깥 radius/lg + border/subtle, 행 hover는 state/hover.';
+  panel.appendChild(tbl);
+  await caption(panel, 'Table Header Cell: Sort (None · Asc · Desc)   ·   Table Row: State (Default · Hover · Selected) | Name · User · Modified(Text)   ·   Table: 조합');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Avatar · Avatar Group', 'Size · Tone · Initials', 'feedback/*-bg + fg, brand/*, radius/full'],
+    ['List Item', 'Lines · State · Title · Meta · Leading · Trailing', 'state/hover·selected, radius/md, s-12'],
+    ['Table · Header Cell · Row', 'Sort · State · Name · User · Modified', 'bg/surface-1, border/subtle, state/*, radius/lg'],
+  ]);
+  return f;
+}
+
+// ---------------------------------------------------------------- NAVIGATION: SegmentedControl · Tabs · TreeView
+async function buildNavigation() {
+  const f = await docFrame('NAVIGATION', 1);
+
+  // Segment + Segmented Control
+  let panel = await group(f, 'Segmented Control', true);
+  let cells = [];
+  const SST = ['Default', 'Hover', 'Selected'];
+  const SSZ = { sm: [28, 'size/control/sm'], md: [32, 'size/control/md'] };
+  const ssk = Object.keys(SSZ);
+  for (let si = 0; si < ssk.length; si++) for (let ti = 0; ti < SST.length; ti++) {
+    const st = SST[ti];
+    const c = COMP(`Size=${ssk[si]}, State=${st}`, 'HORIZONTAL', 6, 0); center(c);
+    padX(c, G('s-16')); c.setBoundVariable('itemSpacing', G('s-6'));
+    if (st === 'Selected') { fillV(c, S('bg/surface-3')); if (FX['Shadow/100']) await c.setEffectStyleIdAsync(FX['Shadow/100'].id); }
+    c.appendChild(await T('Folders', 'Text Font/B4. Body', S(st === 'Default' ? 'text/secondary' : 'text/primary'), { name: 'Label' }));
+    fixH(c, SSZ[ssk[si]][0]); c.setBoundVariable('height', F(SSZ[ssk[si]][1])); radius(c, 'md');
+    cells.push({ node: c, row: si, col: ti });
+  }
+  const segSet = combine(cells, panel, 'Segment'); setOf3['Segment'] = segSet;
+  const segKey = propText(segSet, 'Label', 'Folders', 'Label');
+  const sc = COMP('Segmented Control', 'HORIZONTAL', 4, 4);
+  fillV(sc, S('bg/canvas')); strokeV(sc, S('border/subtle')); radius(sc, 'lg');
+  for (const [lab, st] of [['Folders', 'Selected'], ['Tags', 'Default']]) {
+    const s = inst('Segment', `Size=md, State=${st}`); sc.appendChild(s); s.layoutGrow = 1;
+    try { s.setProperties({ [segKey]: lab }); } catch (e) { /* noop */ }
+  }
+  sc.counterAxisSizingMode = 'AUTO'; sc.primaryAxisSizingMode = 'FIXED'; sc.resize(320, sc.height);
+  sc.description = '바깥 radius/lg 12 − 패딩 4 = Segment radius/md 8. 항목은 같은 폭으로 채운다.';
+  panel.appendChild(sc);
+  await caption(panel, 'Segment: Size (sm 28 · md 32) × State (Default · Hover · Selected) | Label   ·   Segmented Control: 패딩 4 · 사이 4 · bg/canvas + border/subtle');
+
+  // Tab + Tab List
+  panel = await group(f, 'Tabs', true);
+  cells = [];
+  const TST = ['Default', 'Hover', 'Selected', 'Disabled'];
+  for (let i = 0; i < TST.length; i++) {
+    const st = TST[i];
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 6, 0); center(c);
+    padX(c, G('s-12')); c.setBoundVariable('itemSpacing', G('s-6'));
+    if (st === 'Selected') { c.strokes = [paint(S('text/primary'))]; c.strokeAlign = 'INSIDE'; c.strokeTopWeight = 0; c.strokeLeftWeight = 0; c.strokeRightWeight = 0; c.strokeBottomWeight = 2; }
+    if (st === 'Hover') fillV(c, S('state/hover'));
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    c.appendChild(await T('All files', 'Text Font/B4. Body', S(st === 'Selected' || st === 'Hover' ? 'text/primary' : 'text/secondary'), { name: 'Label' }));
+    const b = inst('Badge', 'Variant=Neutral'); b.name = 'Count'; c.appendChild(b);
+    fixH(c, 40); c.setBoundVariable('height', F('size/control/lg'));
+    if (st === 'Hover') { c.topLeftRadius = 8; c.topRightRadius = 8; }
+    cells.push({ node: c, row: 0, col: i });
+  }
+  const tabSet = combine(cells, panel, 'Tab'); setOf3['Tab'] = tabSet;
+  const tabKey = propText(tabSet, 'Label', 'All files', 'Label');
+  const tabCountKey = propBool(tabSet, 'Count', false, 'Count');
+  const tl = COMP('Tab List', 'HORIZONTAL', 4, 0);
+  hline(tl, S('border/subtle'), 'Bottom');
+  for (const [lab, st, cnt] of [['All files', 'Selected', false], ['Shared', 'Default', true], ['Archived', 'Default', false]]) {
+    const t = inst('Tab', `State=${st}`); tl.appendChild(t);
+    try { t.setProperties({ [tabKey]: lab, [tabCountKey]: cnt }); } catch (e) { /* noop */ }
+  }
+  tl.description = '밑줄 탭. 선택 표시는 text/primary 2px. 아래 border/subtle 1px.';
+  panel.appendChild(tl);
+  await caption(panel, 'Tab: State (Default · Hover · Selected · Disabled) | Label(Text) · Count(Boolean)   ·   Tab List: 사이 4, 아래 선');
+
+  // Tree Item + Tree View
+  panel = await group(f, 'Tree View', true);
+  cells = [];
+  const TRS = ['Default', 'Hover', 'Selected'];
+  for (let lv = 0; lv < 3; lv++) for (let ti = 0; ti < TRS.length; ti++) {
+    const st = TRS[ti], on = st !== 'Default';
+    const c = COMP(`Level=${lv}, State=${st}`, 'HORIZONTAL', 8, 0); c.counterAxisAlignItems = 'CENTER';
+    c.paddingLeft = 8; c.setBoundVariable('paddingRight', G('s-4')); c.setBoundVariable('itemSpacing', G('s-8'));
+    fillV(c, st === 'Hover' ? S('state/hover') : st === 'Selected' ? S('state/selected') : null);
+    if (lv > 0) {
+      const ind = figma.createFrame(); ind.name = 'Indent'; ind.fills = []; ind.clipsContent = false;
+      ind.resize(lv * 20 - 8, 32);
+      for (let d = 0; d < lv; d++) { const line = figma.createRectangle(); line.name = 'Guide'; line.resize(1, 32); line.x = d * 20 + 7; line.y = 0; fillV(line, S('border/default')); ind.appendChild(line); }
+      c.appendChild(ind);
+    }
+    c.appendChild(await icon(st === 'Selected' ? 'folderOpen' : 'folder', S(on ? 'icon/primary' : 'icon/secondary'), 1, 'Icon'));
+    const lab = await T('General Knowledge', 'Text Font/B3. Body', S(on ? 'text/primary' : 'text/secondary'), { name: 'Label' });
+    c.appendChild(lab); lab.layoutGrow = 1;
+    c.appendChild(await T('10', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Count' }));
+    c.resize(264, 32); c.primaryAxisSizingMode = 'FIXED'; c.counterAxisSizingMode = 'FIXED';
+    c.setBoundVariable('height', F('size/control/md')); radius(c, 'md');
+    exposeIcons(c);
+    cells.push({ node: c, row: lv, col: ti });
+  }
+  const treeSet = combine(cells, panel, 'Tree Item'); setOf3['Tree Item'] = treeSet;
+  const trLabel = propText(treeSet, 'Label', 'General Knowledge', 'Label');
+  const trCount = propBool(treeSet, 'Count', true, 'Count');
+  const tv = COMP('Tree View', 'VERTICAL', 2, 0);
+  const TREE = [['General Knowledge', 0, 'Selected', '10'], ['Onboarding', 1, 'Default', '3'], ['Subfolder 1', 2, 'Default', '5'], ['Subfolder 2', 2, 'Default', '10'],
+    ['Integrations', 1, 'Hover', null], ['Documents', 1, 'Default', null], ['Onboarding Design', 0, 'Default', null], ['Team Interviews', 0, 'Default', null]];
+  const badgeSet = setOf('Badge');
+  for (const [lab, lv, st, cnt] of TREE) {
+    const t = inst('Tree Item', `Level=${lv}, State=${st}`); tv.appendChild(t);
+    try { t.setProperties({ [trLabel]: lab, [trCount]: Boolean(cnt) }); } catch (e) { /* noop */ }
+    if (cnt) { const ct = t.findOne((x) => x.type === 'TEXT' && x.name === 'Count'); if (ct) try { await figma.loadFontAsync(ct.fontName); ct.characters = cnt; } catch (e) { /* noop */ } }
+  }
+  tv.description = '폴더 트리. 들여쓰기 20, 연결선 border/default, 개수는 옅은 숫자(text/tertiary).';
+  panel.appendChild(tv);
+  await caption(panel, 'Tree Item: Level (0 · 1 · 2) × State (Default · Hover · Selected) | Label(Text) · Count(Boolean)   ·   Tree View: 레퍼런스 사이드바 트리');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Segment · Segmented Control', 'Size · State · Label', 'bg/canvas, bg/surface-3 + Shadow/100, radius/lg → md'],
+    ['Tab · Tab List', 'State · Label · Count', 'text/primary 2px 밑줄, border/subtle, control/lg'],
+    ['Tree Item · Tree View', 'Level · State · Label · Count', 'state/hover·selected, border/default 연결선, control/md'],
+  ]);
+  return f;
+}
+
+// 화살표(45° 회전 사각형)의 중심을 말풍선 가장자리 가운데에 둔다. 회전 기준점에 의존하지 않도록 실제 그려진 박스로 보정.
+function placeArrow(c, ar, placement) {
+  const w = c.width, h = c.height;
+  const want = { Top: [w / 2, h], Bottom: [w / 2, 0], Left: [w, h / 2], Right: [0, h / 2] }[placement];
+  const bb = ar.absoluteBoundingBox, cb = c.absoluteBoundingBox;
+  if (!bb || !cb) return;
+  ar.x += want[0] - (bb.x - cb.x + bb.width / 2);
+  ar.y += want[1] - (bb.y - cb.y + bb.height / 2);
+}
+
+// ---------------------------------------------------------------- OVERLAY: Tooltip · Popover · Dropdown Menu · Dialog
+async function buildOverlay() {
+  const f = await docFrame('OVERLAY', 2);
+
+  // Tooltip
+  let panel = await group(f, 'Tooltip', true);
+  let cells = [];
+  const PL = ['Top', 'Bottom', 'Left', 'Right'];
+  for (let i = 0; i < PL.length; i++) {
+    const c = COMP(`Placement=${PL[i]}`, 'HORIZONTAL', 0, [4, 8, 4, 8]); center(c);
+    fillV(c, S('text/primary')); radius(c, 'sm');
+    c.appendChild(await T('새 폴더', 'Text Font/C2. Caption', S('bg/canvas'), { name: 'Label' }));
+    const ar = figma.createRectangle(); ar.name = 'Arrow'; ar.resize(8, 8); fillV(ar, S('text/primary'));
+    c.appendChild(ar); ar.layoutPositioning = 'ABSOLUTE'; ar.rotation = 45;
+    placeArrow(c, ar, PL[i]);
+    c.clipsContent = false;
+    cells.push({ node: c, row: 0, col: i });
+  }
+  let set = combine(cells, panel, 'Tooltip'); setOf3['Tooltip'] = set;
+  propText(set, 'Label', '새 폴더', 'Label');
+  describe(set, '아이콘 버튼 라벨. 반전 색(text/primary 배경 + bg/canvas 글자), radius/sm, 지연 400ms.');
+  await caption(panel, 'Placement (Top · Bottom · Left · Right) | Label(Text)   ·   반전 색, 화살표 8');
+
+  // Popover + Dropdown Menu
+  panel = await group(f, 'Popover · Dropdown Menu', true);
+  const row = AL('HORIZONTAL', 'Row', 32, 0); panel.appendChild(row);
+  const pop = COMP('Popover', 'VERTICAL', 12, 16);
+  fillV(pop, S('bg/surface-2')); strokeV(pop, S('border/default')); radius(pop, 'lg');
+  if (FX['Shadow/400']) await pop.setEffectStyleIdAsync(FX['Shadow/400'].id);
+  pop.appendChild(await T('폴더 공유', 'Text Font/S2. Subtitle', S('text/primary'), { name: 'Title' }));
+  pop.appendChild(await T('링크가 있는 팀원은 누구나 이 폴더를 볼 수 있어요.', 'Text Font/B3. Body', S('text/secondary'), { name: 'Body', w: 248 }));
+  const act = AL('HORIZONTAL', 'Actions', 8, 0); act.primaryAxisAlignItems = 'MAX'; pop.appendChild(act); act.layoutSizingHorizontal = 'FILL';
+  act.appendChild(inst('Button', 'Variant=Secondary, Size=sm, State=Default', { Label: '취소', 'Leading icon': false, 'Trailing icon': false }));
+  act.appendChild(inst('Button', 'Variant=Primary, Size=sm, State=Default', { Label: '링크 복사', 'Leading icon': false, 'Trailing icon': false }));
+  fixW(pop, 280);
+  pop.description = '트리거에 붙는 떠 있는 패널. Elevation Level 2, 패딩 16, 폭 280.';
+  row.appendChild(pop);
+  const dd = COMP('Dropdown Menu', 'VERTICAL', 4, 0);
+  dd.appendChild(inst('Button', 'Variant=Secondary, Size=md, State=Default', { Label: '정렬', 'Leading icon': false, 'Trailing icon': true }));
+  const menu = compOf('Menu');
+  if (menu) dd.appendChild(menu.createInstance());
+  dd.description = '트리거 버튼 + Menu. 트리거 아래 4px, 바깥 클릭 · Esc로 닫힘.';
+  row.appendChild(dd);
+  await caption(panel, 'Popover: surface-2 + border/default + Shadow/400, 패딩 16   ·   Dropdown Menu: Button + Menu, 사이 4');
+
+  // Dialog
+  panel = await group(f, 'Dialog', true);
+  cells = [];
+  const DSZ = { sm: 400, md: 520 };
+  const DT = ['Default', 'Danger'];
+  for (let si = 0; si < 2; si++) for (let ti = 0; ti < 2; ti++) {
+    const size = Object.keys(DSZ)[si], tone = DT[ti];
+    const c = COMP(`Size=${size}, Tone=${tone}`, 'VERTICAL', 16, 0);
+    for (const p of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft']) c.setBoundVariable(p, G('s-24'));
+    c.setBoundVariable('itemSpacing', G('s-16'));
+    fillV(c, S('bg/surface-2')); strokeV(c, S('border/subtle')); radius(c, 'xl');
+    if (FX['Shadow/700']) await c.setEffectStyleIdAsync(FX['Shadow/700'].id);
+    const hd = AL('HORIZONTAL', 'Header', 8, 0); hd.counterAxisAlignItems = 'CENTER'; c.appendChild(hd);
+    const title = await T(tone === 'Danger' ? '폴더를 삭제할까요?' : '새 폴더', 'Text Font/S1. Subtitle', S('text/primary'), { name: 'Title' });
+    hd.appendChild(title); title.layoutGrow = 1;
+    const close = inst('Icon Button', 'Variant=Ghost, Size=sm, State=Default'); close.name = 'Close'; hd.appendChild(close);
+    await swapIcon(close, 'Icon', 'x', S('icon/secondary'));
+    c.appendChild(await T(tone === 'Danger' ? '“Onboarding” 폴더와 안의 파일 15개가 영구적으로 삭제돼요. 되돌릴 수 없어요.' : '폴더 이름을 정하면 사이드바 트리에 바로 추가돼요.', 'Text Font/B3. Body', S('text/secondary'), { name: 'Body', w: DSZ[size] - 48 }));
+    const ft = AL('HORIZONTAL', 'Footer', 8, 0); ft.primaryAxisAlignItems = 'MAX'; c.appendChild(ft);
+    ft.appendChild(inst('Button', 'Variant=Secondary, Size=md, State=Default', { Label: '취소', 'Leading icon': false, 'Trailing icon': false }));
+    ft.appendChild(inst('Button', `Variant=${tone === 'Danger' ? 'Danger' : 'Primary'}, Size=md, State=Default`, { Label: tone === 'Danger' ? '삭제' : '만들기', 'Leading icon': false, 'Trailing icon': false }));
+    fixW(c, DSZ[size]); hd.layoutSizingHorizontal = 'FILL'; ft.layoutSizingHorizontal = 'FILL';
+    exposeIcons(c);
+    cells.push({ node: c, row: si * 2 + ti, col: 0 });
+  }
+  set = combine(cells, panel, 'Dialog'); setOf3['Dialog'] = set;
+  describe(set, '모달. Elevation Level 3 (surface-2 + Shadow/700), radius/xl, 패딩 s-24, 뒤에 bg/overlay 60%.');
+  await caption(panel, 'Size (sm 400 · md 520) × Tone (Default · Danger)   ·   제목 · 본문은 인스턴스에서 직접 수정   ·   패딩 s-24, 사이 s-16, 버튼 오른쪽 정렬');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Tooltip', 'Placement · Label', 'text/primary 배경 + bg/canvas 글자, radius/sm'],
+    ['Popover · Dropdown Menu', '— (조합)', 'bg/surface-2, border/default, Shadow/400'],
+    ['Dialog', 'Size · Tone', 'bg/surface-2, Shadow/700, radius/xl, s-24, bg/overlay'],
+  ]);
+  return f;
+}
+
+// ---------------------------------------------------------------- FEEDBACK: Toast · Empty State
+async function buildFeedback() {
+  const f = await docFrame('FEEDBACK', 3);
+
+  let panel = await group(f, 'Toast', true);
+  const cells = [];
+  const TT = { Neutral: ['bell', 'icon/secondary', '변경 사항을 저장했어요'], Success: ['circleCheck', 'feedback/success', '파일 3개를 올렸어요'], Danger: ['circleX', 'feedback/danger', '업로드에 실패했어요'], Info: ['info', 'feedback/info', '새 버전을 쓸 수 있어요'] };
+  const tk = Object.keys(TT);
+  for (let i = 0; i < tk.length; i++) {
+    const [ic, col, title] = TT[tk[i]];
+    const c = COMP(`Tone=${tk[i]}`, 'HORIZONTAL', 12, 12); c.counterAxisAlignItems = 'MIN';
+    c.setBoundVariable('itemSpacing', G('s-12'));
+    fillV(c, S('bg/surface-2')); strokeV(c, S('border/default')); radius(c, 'lg');
+    if (FX['Shadow/600']) await c.setEffectStyleIdAsync(FX['Shadow/600'].id);
+    const ico = await icon(ic, S(col), 1, 'Icon'); c.appendChild(ico);
+    const tx = AL('VERTICAL', 'Text', 2, 0); c.appendChild(tx); tx.layoutGrow = 1;
+    tx.appendChild(await T(title, 'Text Font/B4. Body', S('text/primary'), { name: 'Title' }));
+    tx.appendChild(await T('General Knowledge › Onboarding', 'Text Font/C1. Caption', S('text/secondary'), { name: 'Description' }));
+    // 행동 · 닫기는 묶어서 토스트 높이 가운데 (설명이 있어 두 줄이어도 버튼이 위로 붙지 않게). 행동은 Secondary sm
+    const ctl = AL('HORIZONTAL', 'Controls', 4, 0); ctl.counterAxisAlignItems = 'CENTER'; c.appendChild(ctl); ctl.layoutAlign = 'STRETCH';
+    const action = inst('Button', 'Variant=Secondary, Size=sm, State=Default', { Label: '실행 취소', 'Leading icon': false, 'Trailing icon': false }); action.name = 'Action'; ctl.appendChild(action);
+    const close = inst('Icon Button', 'Variant=Ghost, Size=sm, State=Default'); close.name = 'Close'; ctl.appendChild(close);
+    await swapIcon(close, 'Icon', 'x', S('icon/secondary'));
+    c.paddingTop = 12; c.paddingBottom = 12;
+    fixW(c, 380);
+    ico.layoutAlign = 'INHERIT';
+    exposeIcons(c);
+    cells.push({ node: c, row: i, col: 0 });
+  }
+  const set = combine(cells, panel, 'Toast'); setOf3['Toast'] = set;
+  propBool(set, 'Description', true, 'Description'); propBool(set, 'Action', true, 'Action');
+  describe(set, '화면 오른쪽 아래 알림. surface-2 + border/default + Shadow/600, 폭 380, 5초 뒤 사라짐 (hover 중엔 멈춤).');
+  await caption(panel, 'Tone (Neutral · Success · Danger · Info) | Description · Action(Boolean)   ·   제목 · 설명은 인스턴스에서 직접 수정');
+
+  panel = await group(f, 'Empty State', true);
+  const es = COMP('Empty State', 'VERTICAL', 12, 32); es.counterAxisAlignItems = 'CENTER';
+  const tile = AL('HORIZONTAL', 'Icon tile', 0, 0); center(tile); fixBoth(tile, 48, 48);
+  fillV(tile, S('bg/surface-2')); strokeV(tile, S('border/subtle')); radius(tile, 'lg');
+  tile.appendChild(await icon('folderOpen', S('icon/secondary'), 1.25, 'Icon'));
+  es.appendChild(tile);
+  const et = await T('폴더가 비어 있어요', 'Text Font/S2. Subtitle', S('text/primary'), { name: 'Title' }); es.appendChild(et);
+  const ed = await T('파일을 끌어다 놓거나 새로 만들어 시작하세요.', 'Text Font/B3. Body', S('text/secondary'), { name: 'Description', w: 320 });
+  ed.textAlignHorizontal = 'CENTER'; es.appendChild(ed);
+  const ea = AL('HORIZONTAL', 'Actions', 8, 0); ea.paddingTop = 4; es.appendChild(ea);
+  ea.appendChild(inst('Button', 'Variant=Secondary, Size=md, State=Default', { Label: '업로드', 'Leading icon': true, 'Trailing icon': false }));
+  ea.appendChild(inst('Button', 'Variant=Primary, Size=md, State=Default', { Label: '새 폴더', 'Leading icon': true, 'Trailing icon': false }));
+  const up = ea.children[0]; await swapIcon(up, 'Leading icon', 'upload', S('text/primary'));
+  fixW(es, 440);
+  exposeIcons(es);
+  es.description = '빈 폴더 · 검색 결과 없음. 아이콘 타일 48 + 제목 + 설명 + 행동.';
+  panel.appendChild(es);
+  await caption(panel, 'Empty State: 아이콘 타일 48 (radius/lg) · S2 제목 · B3 설명 · 버튼');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Toast', 'Tone · Description · Action', 'bg/surface-2, border/default, Shadow/600, feedback/*'],
+    ['Empty State', '— (조합)', 'bg/surface-2 타일, text/secondary'],
+  ]);
+  return f;
+}
+
+// ================================================================ 4단계 (앱 셸 · 파일 · 상태 · 명령) + 레퍼런스 화면 템플릿
+// 아이콘을 이름으로 찾는다 (Icon + Icon Library 세트)
+let LUCIDE = null;
+async function lucideId(name) {
+  if (!LUCIDE) {
+    LUCIDE = {};
+    for (const sid of ['140:402', '137:2']) {
+      const s = await figma.getNodeByIdAsync(sid);
+      if (s) for (const c of s.children) { const n = c.name.replace(/^Name=/, ''); if (!LUCIDE[n]) LUCIDE[n] = c.id; }
+    }
+  }
+  return LUCIDE[name] || LUCIDE.file;
+}
+async function iconN(name, colorVar, scale, layerName) {
+  const comp = await figma.getNodeByIdAsync(ICON[name] || await lucideId(name));
+  const n = comp.createInstance(); n.name = layerName || 'Icon';
+  tint(n, colorVar); if (scale && scale !== 1) n.rescale(scale); keepStroke(n);
+  return n;
+}
+async function swapIconN(instance, nestedName, name, colorVar) {
+  const n = instance.findOne((x) => x.type === 'INSTANCE' && x.name === nestedName);
+  const comp = await figma.getNodeByIdAsync(ICON[name] || await lucideId(name));
+  if (n && comp) { n.swapComponent(comp); if (colorVar) tint(n, colorVar); }
+}
+const fill = (n) => { n.layoutSizingHorizontal = 'FILL'; return n; };
+
+// ---------------------------------------------------------------- STATUS: Spinner · Skeleton · Progress · Alert · Banner
+async function buildStatus() {
+  const f = await docFrame('STATUS', 2);
+
+  let panel = await group(f, 'Spinner · Skeleton · Progress', true);
+  let cells = [];
+  const SP = { sm: 16, md: 20, lg: 24 };
+  Object.keys(SP).forEach(() => {});
+  let i = 0;
+  for (const [k, px] of Object.entries(SP)) {
+    const c = COMP(`Size=${k}`, 'HORIZONTAL', 0, 0); center(c); fixBoth(c, px, px);
+    const track = figma.createEllipse(); track.name = 'Track'; track.resize(px, px);
+    track.arcData = { startingAngle: 0, endingAngle: 2 * Math.PI, innerRadius: 0.8 }; fillV(track, S('border/default'));
+    const arc = figma.createEllipse(); arc.name = 'Arc'; arc.resize(px, px);
+    arc.arcData = { startingAngle: -Math.PI / 2, endingAngle: Math.PI / 2 * 1.2, innerRadius: 0.8 }; fillV(arc, S('icon/primary'));
+    c.appendChild(track); c.appendChild(arc);
+    track.layoutPositioning = 'ABSOLUTE'; arc.layoutPositioning = 'ABSOLUTE'; track.x = 0; track.y = 0; arc.x = 0; arc.y = 0;
+    cells.push({ node: c, row: 0, col: i++ });
+  }
+  let set = combine(cells, panel, 'Spinner'); setOf3['Spinner'] = set;
+  describe(set, '로딩 표시. 트랙 border/default + 호 icon/primary, 0.8s 회전.');
+  // Skeleton
+  cells = [];
+  const SK = [['Text', 200, 12, 'xs'], ['Title', 140, 16, 'xs'], ['Circle', 32, 32, 'full'], ['Rect', 200, 96, 'md']];
+  SK.forEach(([n, w, h, r], k) => {
+    const c = COMP(`Shape=${n}`, 'HORIZONTAL', 0, 0); fixBoth(c, w, h); fillV(c, S('bg/surface-3')); radius(c, r);
+    cells.push({ node: c, row: 0, col: k });
+  });
+  set = combine(cells, panel, 'Skeleton'); setOf3['Skeleton'] = set;
+  describe(set, '내용이 오기 전 자리 표시. bg/surface-3, 1.4s 은은한 shimmer.');
+  // Progress
+  cells = [];
+  const PT = { Neutral: 'text/primary', Success: 'feedback/success', Danger: 'feedback/danger' };
+  i = 0;
+  for (const [n, col] of Object.entries(PT)) {
+    const c = COMP(`Tone=${n}`, 'HORIZONTAL', 0, 0); fixBoth(c, 240, 4); fillV(c, S('bg/surface-3')); radius(c, 'full'); c.clipsContent = true;
+    const bar = figma.createRectangle(); bar.name = 'Value'; bar.resize(144, 4); fillV(bar, S(col)); c.appendChild(bar);
+    cells.push({ node: c, row: i++, col: 0 });
+  }
+  set = combine(cells, panel, 'Progress'); setOf3['Progress'] = set;
+  describe(set, '진행률 막대 (높이 4, radius/full). 값은 Value 레이어 폭으로.');
+  await caption(panel, 'Spinner: Size (sm 16 · md 20 · lg 24)   ·   Skeleton: Shape (Text · Title · Circle · Rect)   ·   Progress: Tone (Neutral · Success · Danger)');
+
+  // Alert
+  panel = await group(f, 'Alert · Banner', true);
+  cells = [];
+  const AT = { Info: ['info', 'feedback/info', 'feedback/info-bg', '새 버전을 쓸 수 있어요', '새로고침하면 Ultima 2.4가 적용돼요.'],
+    Success: ['circleCheck', 'feedback/success', 'feedback/success-bg', '동기화가 끝났어요', '모든 기기에서 같은 폴더를 볼 수 있어요.'],
+    Warning: ['triangleAlert', 'feedback/warning', 'feedback/warning-bg', '저장 공간이 거의 찼어요', '50 GB 중 46 GB를 쓰고 있어요.'],
+    Danger: ['circleX', 'feedback/danger', 'feedback/danger-bg', '연결이 끊겼어요', '변경 사항이 저장되지 않을 수 있어요.'] };
+  i = 0;
+  for (const [n, [ic, fg, bg, title, desc]] of Object.entries(AT)) {
+    const c = COMP(`Tone=${n}`, 'HORIZONTAL', 12, 12); c.counterAxisAlignItems = 'MIN';
+    fillV(c, S(bg)); radius(c, 'lg');
+    c.appendChild(await icon(ic, S(fg), 1, 'Icon'));
+    const tx = AL('VERTICAL', 'Text', 2, 0); c.appendChild(tx); tx.layoutGrow = 1;
+    tx.appendChild(await T(title, 'Text Font/B4. Body', S('text/primary'), { name: 'Title' }));
+    tx.appendChild(await T(desc, 'Text Font/B3. Body', S('text/secondary'), { name: 'Description' }));
+    const close = inst('Icon Button', 'Variant=Ghost, Size=sm, State=Default'); close.name = 'Close'; c.appendChild(close);
+    await swapIcon(close, 'Icon', 'x', S('icon/secondary'));
+    fixW(c, 600);
+    exposeIcons(c);
+    cells.push({ node: c, row: i++, col: 0 });
+  }
+  set = combine(cells, panel, 'Alert'); setOf3['Alert'] = set;
+  propBool(set, 'Close', true, 'Close');
+  describe(set, '페이지 안 안내 상자. feedback/*-bg 배경 + 색 아이콘, 제목 text/primary · 설명 text/secondary.');
+  // Banner
+  cells = [];
+  const BT = { Neutral: ['bg/surface-3', 'megaphone', 'icon/secondary'], Brand: ['brand/bg', 'sparkles', 'brand/fg'], Warning: ['feedback/warning-bg', 'triangleAlert', 'feedback/warning'] };
+  i = 0;
+  for (const [n, [bg, ic, fg]] of Object.entries(BT)) {
+    const c = COMP(`Tone=${n}`, 'HORIZONTAL', 8, [0, 16, 0, 16]); center(c);
+    fillV(c, S(bg));
+    c.appendChild(await iconN(ic, S(fg), 1, 'Icon'));
+    c.appendChild(await T('정기 점검: 11월 20일 02:00 – 03:00 동안 업로드가 멈춰요.', 'Text Font/B3. Body', S('text/primary'), { name: 'Message' }));
+    c.appendChild(inst('Button', 'Variant=Ghost, Size=sm, State=Default', { Label: '자세히', 'Leading icon': false, 'Trailing icon': false }));
+    c.resize(872, 40); c.primaryAxisSizingMode = 'FIXED'; c.counterAxisSizingMode = 'FIXED';
+    cells.push({ node: c, row: i++, col: 0 });
+  }
+  set = combine(cells, panel, 'Banner'); setOf3['Banner'] = set;
+  describe(set, '화면 맨 위 한 줄 공지 (높이 40, 가운데 정렬).');
+  await caption(panel, 'Alert: Tone (Info · Success · Warning · Danger) | Close(Boolean)   ·   Banner: Tone (Neutral · Brand · Warning)');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Spinner · Skeleton · Progress', 'Size · Shape · Tone', 'border/default, icon/primary, bg/surface-3, feedback/*'],
+    ['Alert · Banner', 'Tone · Close', 'feedback/*-bg + feedback/*, brand/bg, radius/lg'],
+  ]);
+  return f;
+}
+
+// ---------------------------------------------------------------- FILES: File Icon · File Chip · Dropzone · Upload Item
+const FILE_KINDS = {
+  PDF: ['fileText', 'feedback/danger', 'feedback/danger-bg'], Doc: ['fileText', 'feedback/info', 'feedback/info-bg'],
+  Sheet: ['file-spreadsheet', 'feedback/success', 'feedback/success-bg'], Slide: ['presentation', 'feedback/warning', 'feedback/warning-bg'],
+  Image: ['file-image', 'brand/fg', 'brand/bg'], Video: ['video', 'brand/fg', 'brand/bg'],
+  Archive: ['file-archive', 'icon/secondary', 'bg/surface-3'], Code: ['file-code', 'icon/secondary', 'bg/surface-3'], Other: ['file', 'icon/secondary', 'bg/surface-3'],
+};
+async function buildFiles() {
+  const f = await docFrame('FILES', 1);
+
+  let panel = await group(f, 'File Icon', true);
+  let cells = [];
+  const FS = { sm: [24, 0.875, 'sm'], md: [32, 1, 'sm'], lg: [40, 1.25, 'md'] };
+  const kinds = Object.keys(FILE_KINDS);
+  for (let si = 0; si < 3; si++) for (let ki = 0; ki < kinds.length; ki++) {
+    const size = Object.keys(FS)[si], [px, sc, r] = FS[size], [ic, fg, bg] = FILE_KINDS[kinds[ki]];
+    const c = COMP(`Kind=${kinds[ki]}, Size=${size}`, 'HORIZONTAL', 0, 0); center(c); fixBoth(c, px, px);
+    fillV(c, S(bg)); radius(c, r);
+    c.appendChild(await iconN(ic, S(fg), sc, 'Icon'));
+    cells.push({ node: c, row: si, col: ki });
+  }
+  let set = combine(cells, panel, 'File Icon'); setOf3['File Icon'] = set;
+  describe(set, '파일 종류 타일. 색은 feedback/brand 토큰을 빌려 쓴다 (PDF 빨강 · 문서 파랑 · 시트 초록 · 슬라이드 호박 · 미디어 브랜드).');
+  await caption(panel, 'Kind (PDF · Doc · Sheet · Slide · Image · Video · Archive · Code · Other) × Size (sm 24 · md 32 · lg 40)');
+
+  panel = await group(f, 'File Chip · Upload Item', true);
+  cells = [];
+  ['Default', 'Hover'].forEach(() => {});
+  let i = 0;
+  for (const st of ['Default', 'Hover']) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 8, [6, 4, 6, 6]); c.counterAxisAlignItems = 'CENTER';
+    fillV(c, S(st === 'Hover' ? 'bg/surface-3' : 'bg/surface-2')); strokeV(c, S('border/subtle')); radius(c, 'md');
+    c.appendChild(inst('File Icon', 'Kind=PDF, Size=sm'));
+    const tx = AL('VERTICAL', 'Text', 0, 0); c.appendChild(tx);
+    tx.appendChild(await T('Onboarding-Guide.pdf', 'Text Font/B4. Body', S('text/primary'), { name: 'Name' }));
+    tx.appendChild(await T('2.4 MB', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Size' }));
+    const x = inst('Icon Button', 'Variant=Ghost, Size=sm, State=Default'); x.name = 'Remove'; c.appendChild(x);
+    await swapIcon(x, 'Icon', 'x', S('icon/secondary'));
+    exposeIcons(c);
+    cells.push({ node: c, row: 0, col: i++ });
+  }
+  set = combine(cells, panel, 'File Chip'); setOf3['File Chip'] = set;
+  propText(set, 'Name', 'Onboarding-Guide.pdf', 'Name'); propText(set, 'Size', '2.4 MB', 'Size'); propBool(set, 'Removable', true, 'Remove');
+  describe(set, '첨부된 파일 하나. File Icon sm + 이름 + 크기 + 지우기.');
+  // Upload Item
+  cells = [];
+  const US = { Uploading: ['64% · 2.1 MB / 3.4 MB', 'text/tertiary'], Done: ['3.4 MB · 올림', 'feedback/success'], Error: ['올리지 못했어요 — 다시 시도하세요', 'feedback/danger'] };
+  i = 0;
+  for (const [st, [meta, col]] of Object.entries(US)) {
+    const c = COMP(`Status=${st}`, 'HORIZONTAL', 12, 12); c.counterAxisAlignItems = 'CENTER';
+    fillV(c, S('bg/surface-1')); strokeV(c, S(st === 'Error' ? 'feedback/danger' : 'border/subtle')); radius(c, 'lg');
+    c.appendChild(inst('File Icon', 'Kind=Doc, Size=md'));
+    const tx = AL('VERTICAL', 'Text', 6, 0); c.appendChild(tx); tx.layoutGrow = 1;
+    tx.appendChild(await T('Product-Roadmap.docx', 'Text Font/B4. Body', S('text/primary'), { name: 'Name' }));
+    if (st === 'Uploading') { const p = inst('Progress', 'Tone=Neutral'); tx.appendChild(p); }
+    const m = AL('HORIZONTAL', 'Meta', 4, 0); m.counterAxisAlignItems = 'CENTER'; tx.appendChild(m);
+    if (st === 'Done') m.appendChild(await icon('circleCheck', S('feedback/success'), 0.75, 'Done icon'));
+    m.appendChild(await T(meta, 'Text Font/C1. Caption', S(col), { name: 'Status' }));
+    const act = inst('Icon Button', 'Variant=Ghost, Size=sm, State=Default'); act.name = 'Action'; c.appendChild(act);
+    await swapIconN(act, 'Icon', st === 'Error' ? 'rotate-cw' : st === 'Done' ? 'ellipsis' : 'x', S('icon/secondary'));
+    fixW(c, 440);
+    exposeIcons(c);
+    cells.push({ node: c, row: i++, col: 0 });
+  }
+  set = combine(cells, panel, 'Upload Item'); setOf3['Upload Item'] = set;
+  describe(set, '올리는 중 · 완료 · 실패 한 줄. 실패는 테두리 feedback/danger + 다시 시도.');
+  await caption(panel, 'File Chip: State (Default · Hover) | Name · Size(Text) · Removable(Boolean)   ·   Upload Item: Status (Uploading · Done · Error)');
+
+  panel = await group(f, 'Dropzone', true);
+  cells = [];
+  const DZ = { Default: ['border/strong', null, '파일을 끌어다 놓거나 찾아보기', 'cloud-upload'], Active: ['border/focus', 'state/hover', '놓으면 바로 올라가요', 'upload'], Disabled: ['border/default', null, '이 폴더에는 올릴 수 없어요', 'cloud-upload'] };
+  i = 0;
+  for (const [st, [border, bg, title, ic]] of Object.entries(DZ)) {
+    const c = COMP(`State=${st}`, 'VERTICAL', 8, 24); c.counterAxisAlignItems = 'CENTER';
+    fillV(c, bg ? S(bg) : null); strokeV(c, S(border), st === 'Active' ? F('border/width/strong') : undefined); c.dashPattern = st === 'Active' ? [] : [6, 4]; radius(c, 'lg');
+    const tile = AL('HORIZONTAL', 'Icon tile', 0, 0); center(tile); fixBoth(tile, 40, 40); fillV(tile, S('bg/surface-2')); strokeV(tile, S('border/subtle')); radius(tile, 'md');
+    tile.appendChild(await iconN(ic, S(st === 'Active' ? 'icon/primary' : 'icon/secondary'), 1.25, 'Icon')); c.appendChild(tile);
+    c.appendChild(await T(title, 'Text Font/B4. Body', S('text/primary'), { name: 'Title' }));
+    c.appendChild(await T('PDF · DOCX · PNG · 최대 50 MB', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Hint' }));
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    fixW(c, 440);
+    cells.push({ node: c, row: 0, col: i++ });
+  }
+  set = combine(cells, panel, 'Dropzone'); setOf3['Dropzone'] = set;
+  describe(set, '끌어다 놓기 영역. 점선 border/strong, 끌고 들어오면 실선 border/focus 2px + state/hover.');
+  // 세트가 넓으면 세로로
+  if (set.width > 936) { const kids = set.children; let y = 24; for (const k of kids) { k.x = 24; k.y = y; y += k.height + 20; } set.resize(440 + 48, y + 4); }
+  await caption(panel, 'State (Default · Active · Disabled)   ·   점선 6/4, radius/lg');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['File Icon', 'Kind · Size', 'feedback/*(-bg), brand/*, bg/surface-3'],
+    ['File Chip · Upload Item', 'State · Status · Name · Size · Removable', 'bg/surface-1·2·3, border/subtle, feedback/*'],
+    ['Dropzone', 'State', 'border/strong(점선) · border/focus, state/hover'],
+  ]);
+  return f;
+}
+
+// ---------------------------------------------------------------- COMMAND: Kbd · Search Input · Command Item · Command Menu · Context Menu
+async function buildCommand() {
+  const f = await docFrame('COMMAND', 3);
+
+  let panel = await group(f, 'Kbd · Search Input', true);
+  const kbd = COMP('Kbd', 'HORIZONTAL', 0, [0, 6, 0, 6]); center(kbd);
+  fillV(kbd, S('bg/surface-2')); strokeV(kbd, S('border/default')); radius(kbd, 'xs');
+  kbd.appendChild(await T('⌘K', 'Text Font/C2. Caption', S('text/secondary'), { name: 'Key' }));
+  fixH(kbd, 20); kbd.minWidth = 20;
+  const kKey = kbd.addComponentProperty('Key', 'TEXT', '⌘K');
+  kbd.children[0].componentPropertyReferences = { characters: kKey };
+  kbd.description = '키보드 단축키 표시. 높이 20, radius/xs.';
+  const row = AL('HORIZONTAL', 'Row', 24, 0); row.counterAxisAlignItems = 'CENTER'; panel.appendChild(row);
+  row.appendChild(kbd);
+  let cells = [];
+  let i = 0;
+  for (const st of ['Default', 'Focus']) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 8, [0, 6, 0, 8]); // 돋보기 사방 8 · Kbd 사방 6 (위아래 여백과 같게) c.counterAxisAlignItems = 'CENTER';
+    fillV(c, S('bg/field')); radius(c, 'md');
+    if (st === 'Focus') strokeV(c, S('border/focus')); else strokeV(c, S('border/default'));
+    c.appendChild(await icon('search', S('icon/secondary'), 1, 'Icon'));
+    const ph = await T('Search…', 'Text Font/B3. Body', S('text/tertiary'), { name: 'Placeholder' }); c.appendChild(ph); ph.layoutGrow = 1;
+    const k = kbd.createInstance(); c.appendChild(k);
+    c.resize(240, 32); c.primaryAxisSizingMode = 'FIXED'; c.counterAxisSizingMode = 'FIXED'; c.setBoundVariable('height', F('size/control/md'));
+    cells.push({ node: c, row: 0, col: i++ });
+  }
+  let set = combine(cells, panel, 'Search Input'); setOf3['Search Input'] = set;
+  for (const v of set.children) v.counterAxisAlignItems = 'CENTER'; // 아이콘 · 글자 · Kbd 세로 가운데
+  propText(set, 'Placeholder', 'Search…', 'Placeholder');
+  describe(set, '검색 입력 + 단축키(⌘K). 누르면 Command Menu가 열린다.');
+  row.appendChild(set);
+  await caption(panel, 'Kbd: Key(Text)   ·   Search Input: State (Default · Focus) | Placeholder(Text)');
+
+  panel = await group(f, 'Command Menu', true);
+  cells = [];
+  i = 0;
+  for (const st of ['Default', 'Active']) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 10, [0, 8, 0, 8]); c.counterAxisAlignItems = 'CENTER';
+    fillV(c, st === 'Active' ? S('state/selected') : null); radius(c, 'md');
+    c.appendChild(await icon('folder', S(st === 'Active' ? 'icon/primary' : 'icon/secondary'), 1, 'Icon'));
+    const l = await T('새 폴더', 'Text Font/B3. Body', S('text/primary'), { name: 'Label' }); c.appendChild(l); l.layoutGrow = 1;
+    const k = kbd.createInstance(); k.name = 'Shortcut'; c.appendChild(k);
+    try { k.setProperties({ [kKey]: '⌘N' }); } catch (e) { /* noop */ }
+    c.resize(528, 36); c.primaryAxisSizingMode = 'FIXED'; c.counterAxisSizingMode = 'FIXED';
+    exposeIcons(c);
+    cells.push({ node: c, row: 0, col: i++ });
+  }
+  const itemSet = combine(cells, panel, 'Command Item'); setOf3['Command Item'] = itemSet;
+  const ciLabel = propText(itemSet, 'Label', '새 폴더', 'Label');
+  const ciShort = propBool(itemSet, 'Shortcut', true, 'Shortcut');
+  if (itemSet.width > 936) { let y = 24; for (const k of itemSet.children) { k.x = 24; k.y = y; y += 56; } itemSet.resize(576, y + 4); }
+  const cm = COMP('Command Menu', 'VERTICAL', 0, 0);
+  fillV(cm, S('bg/surface-2')); strokeV(cm, S('border/default')); radius(cm, 'xl'); cm.clipsContent = true;
+  if (FX['Shadow/700']) await cm.setEffectStyleIdAsync(FX['Shadow/700'].id);
+  const top = AL('HORIZONTAL', 'Search', 10, [0, 16, 0, 16]); top.counterAxisAlignItems = 'CENTER'; cm.appendChild(top);
+  top.appendChild(await icon('search', S('icon/secondary'), 1, 'Icon'));
+  const q = await T('명령이나 파일 이름을 입력하세요…', 'Text Font/B2. Body', S('text/tertiary'), { name: 'Query' }); top.appendChild(q); q.layoutGrow = 1;
+  const esc = kbd.createInstance(); top.appendChild(esc); try { esc.setProperties({ [kKey]: 'esc' }); } catch (e) { /* noop */ }
+  hline(top, S('border/subtle'), 'Bottom');
+  const list = AL('VERTICAL', 'List', 2, 8); cm.appendChild(list);
+  const ITEMS = [['제안', null], ['새 폴더', ['folder-plus', '⌘N', 'Active']], ['파일 올리기', ['upload', '⌘U']], ['링크 복사', ['link', '⌘L']],
+    ['이동', null], ['General Knowledge로 이동', ['folder', null]], ['설정', ['settings', '⌘,']]];
+  for (const [label, spec] of ITEMS) {
+    if (!spec) { const g = await T(label, 'Text Font/C2. Caption', S('text/tertiary'), { name: 'Group' }); g.name = 'Group'; const w = AL('HORIZONTAL', 'Group', 0, [8, 8, 4, 8]); w.appendChild(g); list.appendChild(w); continue; }
+    const [ic, sc, st] = spec;
+    const it = inst('Command Item', `State=${st || 'Default'}`); list.appendChild(it);
+    try { it.setProperties({ [ciLabel]: label, [ciShort]: Boolean(sc) }); } catch (e) { /* noop */ }
+    await swapIconN(it, 'Icon', ic, S(st ? 'icon/primary' : 'icon/secondary'));
+    if (sc) { const k = it.findOne((x) => x.type === 'INSTANCE' && x.name === 'Shortcut'); if (k) try { k.setProperties({ [kKey]: sc }); } catch (e) { /* noop */ } }
+  }
+  const foot = AL('HORIZONTAL', 'Footer', 16, [0, 16, 0, 16]); foot.counterAxisAlignItems = 'CENTER'; cm.appendChild(foot);
+  hline(foot, S('border/subtle'), 'Top');
+  foot.appendChild(await T('↑ ↓  이동     ↵  실행     esc  닫기', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Hints' }));
+  fixW(cm, 560);
+  for (const n of [top, list, foot]) n.layoutSizingHorizontal = 'FILL';
+  top.counterAxisSizingMode = 'FIXED'; top.resize(top.width, 52); foot.counterAxisSizingMode = 'FIXED'; foot.resize(foot.width, 36);
+  cm.description = '⌘K로 여는 빠른 실행. 입력하면 걸러지고 ↑↓ · ↵로 실행. Elevation 3.';
+  panel.appendChild(cm);
+  await caption(panel, 'Command Item: State (Default · Active) | Label(Text) · Shortcut(Boolean)   ·   Command Menu: 검색 52 + 목록 + 힌트 36, radius/xl, Shadow/700');
+
+  panel = await group(f, 'Context Menu', true);
+  const ctx = COMP('Context Menu', 'VERTICAL', 2, 4);
+  fixW(ctx, 220); fillV(ctx, S('bg/surface-2')); strokeV(ctx, S('border/default')); radius(ctx, 'lg');
+  if (FX['Shadow/400']) await ctx.setEffectStyleIdAsync(FX['Shadow/400'].id);
+  const miSet = setOf('Menu Item');
+  const miLabel = Object.keys(miSet.componentPropertyDefinitions).find((k) => k.startsWith('Label'));
+  const CTX = [['열기', 'folderOpen', 'Hover'], ['이름 바꾸기', 'pencil', 'Default'], ['복제', 'copy', 'Default'], ['다른 폴더로 이동', 'folder-input', 'Default'], ['---'], ['삭제', 'trash', 'Default', true]];
+  for (const [label, ic, st, danger] of CTX) {
+    if (label === '---') { const sep = figma.createRectangle(); sep.name = 'Separator'; sep.resize(212, 1); fillV(sep, S('border/subtle')); ctx.appendChild(sep); sep.layoutSizingHorizontal = 'FILL'; continue; }
+    const it = miSet.children.find((c) => c.name === `State=${st}`).createInstance(); ctx.appendChild(it); it.layoutSizingHorizontal = 'FILL';
+    try { it.setProperties({ [miLabel]: label }); } catch (e) { /* noop */ }
+    await swapIconN(it, 'Leading icon', ic, S(danger ? 'feedback/danger' : st === 'Hover' ? 'icon/primary' : 'icon/secondary'));
+    if (danger) { const t = it.findOne((x) => x.type === 'TEXT' && x.name === 'Label'); if (t) t.fills = [paint(S('feedback/danger'))]; }
+  }
+  ctx.description = '파일 · 폴더 우클릭 메뉴. Menu Item 재사용, 지우기는 feedback/danger.';
+  panel.appendChild(ctx);
+  await caption(panel, 'Context Menu: Menu Item 조합 + 구분선 + 위험한 항목은 feedback/danger');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Kbd · Search Input', 'Key · State · Placeholder', 'bg/surface-2, border/default · border/focus, radius/xs · md'],
+    ['Command Item · Command Menu', 'State · Label · Shortcut', 'state/selected, bg/surface-2, Shadow/700, radius/xl'],
+    ['Context Menu', '— (조합)', 'Menu Item, feedback/danger, Shadow/400'],
+  ]);
+  return f;
+}
+
+// ---------------------------------------------------------------- APP SHELL: Breadcrumb · Rail · Sidebar
+async function buildRail() {
+  const rail = COMP('Rail', 'VERTICAL', 8, [12, 8, 12, 8]); rail.counterAxisAlignItems = 'CENTER';
+  fillV(rail, S('bg/sidebar')); hline(rail, S('border/subtle'), 'Right');
+  const logo = AL('HORIZONTAL', 'Logo', 0, 0); center(logo); fixBoth(logo, 28, 28); fillV(logo, S('brand/fg')); radius(logo, 'md');
+  logo.appendChild(await iconN('layers', S('bg/canvas'), 1, 'Mark')); rail.appendChild(logo);
+  const gap = figma.createFrame(); gap.name = 'Gap'; gap.fills = []; gap.resize(40, 8); rail.appendChild(gap);
+  for (const [ic, sel] of [['house', false], ['database', true], ['arrow-left-right', false], ['chart-column', false]]) {
+    const b = inst('Icon Button', `Variant=Ghost, Size=lg, State=${sel ? 'Selected' : 'Default'}`); b.name = 'Rail/' + ic; rail.appendChild(b);
+    await swapIconN(b, 'Icon', ic, S(sel ? 'icon/primary' : 'icon/secondary'));
+  }
+  rail.counterAxisSizingMode = 'FIXED'; rail.resize(56, 720); rail.primaryAxisSizingMode = 'FIXED';
+  rail.setBoundVariable('width', F('layout/rail'));
+  rail.description = '왼쪽 아이콘 레일 (폭 56). Icon Button lg, 선택은 State=Selected.';
+  return rail;
+}
+async function buildSidebar() {
+  const sb = COMP('Sidebar', 'VERTICAL', 0, 0);
+  fillV(sb, S('bg/sidebar')); hline(sb, S('border/subtle'), 'Right');
+  const head = AL('HORIZONTAL', 'Header', 4, [0, 8, 0, 16]); head.counterAxisAlignItems = 'CENTER'; sb.appendChild(head);
+  const title = await T('Knowledge Base', 'Text Font/S2. Subtitle', S('text/primary'), { name: 'Title' }); head.appendChild(title); title.layoutGrow = 1;
+  for (const ic of ['plus', 'panel-left']) { const b = inst('Icon Button', 'Variant=Ghost, Size=sm, State=Default'); head.appendChild(b); await swapIconN(b, 'Icon', ic, S('icon/secondary')); }
+  hline(head, S('border/subtle'), 'Bottom');
+  const search = AL('VERTICAL', 'Search', 0, 12); sb.appendChild(search); hline(search, S('border/subtle'), 'Bottom');
+  const si = inst('Search Input', 'State=Default'); search.appendChild(si); si.layoutSizingHorizontal = 'FILL';
+  const body = AL('VERTICAL', 'Body', 8, 12); sb.appendChild(body);
+  const seg = AL('HORIZONTAL', 'Segmented', 4, 4); fillV(seg, S('bg/canvas')); strokeV(seg, S('border/subtle')); radius(seg, 'lg'); body.appendChild(seg);
+  const segSet = setOf('Segment'), segKey = Object.keys(segSet.componentPropertyDefinitions).find((k) => k.startsWith('Label'));
+  for (const [lab, st] of [['Folders', 'Selected'], ['Tags', 'Default']]) {
+    const s = segSet.children.find((c) => c.name === `Size=md, State=${st}`).createInstance(); seg.appendChild(s); s.layoutSizingHorizontal = 'FILL';
+    try { s.setProperties({ [segKey]: lab }); } catch (e) { /* noop */ }
+  }
+  const tree = AL('VERTICAL', 'Tree', 2, 0); body.appendChild(tree);
+  const trSet = setOf('Tree Item'), defs = trSet.componentPropertyDefinitions;
+  const trLabel = Object.keys(defs).find((k) => k.startsWith('Label')), trCount = Object.keys(defs).find((k) => k.startsWith('Count'));
+  const badgeSet = setOf('Badge');
+  for (const [lab, lv, st, cnt] of [['General Knowledge', 0, 'Selected', '10'], ['Onboarding', 1, 'Default', '3'], ['Subfolder 1', 2, 'Default', '5'], ['Subfolder 2', 2, 'Default', '10'],
+    ['Integrations', 1, 'Default', null], ['Documents', 1, 'Default', null], ['Onboarding Design', 0, 'Default', null], ['Team Interviews', 0, 'Default', null]]) {
+    const t = trSet.children.find((c) => c.name === `Level=${lv}, State=${st}`).createInstance(); tree.appendChild(t); t.layoutSizingHorizontal = 'FILL';
+    try { t.setProperties({ [trLabel]: lab, [trCount]: Boolean(cnt) }); } catch (e) { /* noop */ }
+    if (cnt) { const ct = t.findOne((x) => x.type === 'TEXT' && x.name === 'Count'); if (ct) try { await figma.loadFontAsync(ct.fontName); ct.characters = cnt; } catch (e) { /* noop */ } }
+  }
+  sb.counterAxisSizingMode = 'FIXED'; sb.resize(264, 720); sb.primaryAxisSizingMode = 'FIXED';
+  sb.setBoundVariable('width', F('layout/sidebar'));
+  for (const n of [head, search, body, seg, tree]) n.layoutSizingHorizontal = 'FILL';
+  head.counterAxisSizingMode = 'FIXED'; head.resize(head.width, 48); head.setBoundVariable('height', F('layout/header'));
+  sb.description = '보조 사이드바 (폭 264): 제목 + 검색 + Segmented + Tree.';
+  return sb;
+}
+async function buildAppShell() {
+  const f = await docFrame('APP SHELL', 0);
+  let panel = await group(f, 'Breadcrumb', true);
+  let cells = [];
+  let i = 0;
+  for (const st of ['Default', 'Hover', 'Current']) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 0, [2, 4, 2, 4]); center(c);
+    fillV(c, st === 'Hover' ? S('state/hover') : null); radius(c, 'sm');
+    c.appendChild(await T('Onboarding', st === 'Current' ? 'Text Font/B4. Body' : 'Text Font/B3. Body', S(st === 'Default' ? 'text/secondary' : 'text/primary'), { name: 'Label' }));
+    cells.push({ node: c, row: 0, col: i++ });
+  }
+  const bcSet = combine(cells, panel, 'Breadcrumb Item'); setOf3['Breadcrumb Item'] = bcSet;
+  const bcKey = propText(bcSet, 'Label', 'Onboarding', 'Label');
+  const bc = COMP('Breadcrumb', 'HORIZONTAL', 2, 0); bc.counterAxisAlignItems = 'CENTER';
+  const crumbs = [['General Knowledge', 'Default'], ['Onboarding', 'Default'], ['Subfolder 1', 'Current']];
+  for (let k = 0; k < crumbs.length; k++) {
+    const it = bcSet.children.find((c) => c.name === `State=${crumbs[k][1]}`).createInstance(); bc.appendChild(it);
+    try { it.setProperties({ [bcKey]: crumbs[k][0] }); } catch (e) { /* noop */ }
+    if (k < crumbs.length - 1) bc.appendChild(await icon('chevRight', S('text/tertiary'), 0.875, 'Separator'));
+  }
+  bc.description = '현재 위치. 마지막은 Current (aria-current="page"), 구분 chevron text/tertiary.';
+  panel.appendChild(bc);
+  await caption(panel, 'Breadcrumb Item: State (Default · Hover · Current) | Label   ·   Breadcrumb: 조합 (길면 가운데를 … 로 접음)');
+
+  // Folder Card: 아이콘 타일 + 이름 + 개수 한 줄 (큰 빈 썸네일 대신)
+  panel = await group(f, 'Folder Card', true);
+  cells = [];
+  const FCS = { Default: ['bg/surface-1', 'border/subtle', 'folder'], Hover: ['bg/surface-2', 'border/default', 'folder'], Selected: ['bg/surface-2', 'border/strong', 'folderOpen'] };
+  i = 0;
+  for (const [st, [bg, bd, ic]] of Object.entries(FCS)) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 12, 12); c.counterAxisAlignItems = 'CENTER';
+    fillV(c, S(bg)); strokeV(c, S(bd)); radius(c, 'lg');
+    const tile = AL('HORIZONTAL', 'Tile', 0, 0); center(tile); fixBoth(tile, 36, 36); fillV(tile, S('bg/surface-3')); radius(tile, 'md');
+    tile.appendChild(await icon(ic, S(st === 'Selected' ? 'icon/primary' : 'icon/secondary'), 1.125, 'Icon')); c.appendChild(tile);
+    const tx = AL('VERTICAL', 'Text', 0, 0); c.appendChild(tx); tx.layoutGrow = 1;
+    tx.appendChild(await T('Onboarding', 'Text Font/B4. Body', S('text/primary'), { name: 'Title' }));
+    tx.appendChild(await T('15 Files', 'Text Font/C1. Caption', S('text/secondary'), { name: 'Meta' }));
+    fixW(c, 220);
+    exposeIcons(c);
+    cells.push({ node: c, row: 0, col: i++ });
+  }
+  const fcSet = combine(cells, panel, 'Folder Card'); setOf3['Folder Card'] = fcSet;
+  propText(fcSet, 'Title', 'Onboarding', 'Title'); propText(fcSet, 'Meta', '15 Files', 'Meta');
+  describe(fcSet, '폴더 카드 (가로형). 타일 36 + 이름 B4 + 개수 C1, 패딩 12, radius/lg. 선택은 열린 폴더 아이콘.');
+  await caption(panel, 'State (Default · Hover · Selected) | Title · Meta(Text)   ·   폭 220, 카드 사이 12');
+
+  panel = await group(f, 'Rail · Sidebar', true);
+  const row = AL('HORIZONTAL', 'Row', 24, 0); panel.appendChild(row);
+  const rail = await buildRail(); row.appendChild(rail);
+  const sb = await buildSidebar(); row.appendChild(sb);
+  await caption(panel, 'Rail: 폭 56, Icon Button lg   ·   Sidebar: 폭 264, 헤더 48 + Search Input + Segmented + Tree Item');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Breadcrumb', 'State · Label', 'text/secondary → primary, text/tertiary 구분'],
+    ['Rail · Sidebar', '— (조합)', 'layout/rail 56 · sidebar 264 · header 48, bg/surface-1, border/subtle'],
+  ]);
+  return f;
+}
+
+// ---------------------------------------------------------------- TEMPLATE: 레퍼런스 화면 조립
+async function buildTemplate() {
+  const name = 'TEMPLATE · KNOWLEDGE BASE';
+  const old = section.children.find((c) => c.name === name && c.type === 'FRAME'); if (old) old.remove();
+  const f = AL('VERTICAL', name, 24, 48); f.cornerRadius = 32; fillV(f, PRIM['white/100']);
+  section.appendChild(f); f.x = COL_X(4); f.y = ROW_Y;
+  f.appendChild(await T(name, 'Text Font/H3', PRIM['black/100']));
+  f.appendChild(await T('Ultima 부품만으로 조립한 레퍼런스 화면 (1280 × 720). 모든 요소가 인스턴스라 컴포넌트를 고치면 여기도 바뀐다.', 'Text Font/B3. Body', PRIM['black/40']));
+  const app = COMP('Knowledge Base', 'HORIZONTAL', 0, 0); app.clipsContent = true;
+  fillV(app, S('bg/canvas')); strokeV(app, S('border/subtle')); radius(app, '2xl');
+  app.appendChild(compOf3('Rail').createInstance());
+  app.appendChild(compOf3('Sidebar').createInstance());
+  const main = AL('VERTICAL', 'Main', 0, 0); app.appendChild(main); main.layoutGrow = 1; main.layoutAlign = 'STRETCH';
+  const head = AL('HORIZONTAL', 'Header', 8, [0, 24, 0, 24]); head.counterAxisAlignItems = 'CENTER'; main.appendChild(head);
+  hline(head, S('border/subtle'), 'Bottom');
+  head.appendChild(compOf3('Breadcrumb').createInstance());
+  const sp = figma.createFrame(); sp.name = 'Spacer'; sp.fills = []; sp.resize(10, 10); head.appendChild(sp); sp.layoutGrow = 1;
+  head.appendChild(inst('Button', 'Variant=Secondary, Size=sm, State=Default', { Label: '공유', 'Leading icon': true, 'Trailing icon': false }));
+  await swapIconN(head.children[head.children.length - 1], 'Leading icon', 'share-2', S('text/primary'));
+  head.appendChild(inst('Button', 'Variant=Primary, Size=sm, State=Default', { Label: '새로 만들기', 'Leading icon': true, 'Trailing icon': true }));
+  const content = AL('VERTICAL', 'Content', 16, [24, 24, 24, 24]); main.appendChild(content);
+  const heading = async (label, count) => {
+    const h = AL('HORIZONTAL', label, 6, 0); h.counterAxisAlignItems = 'CENTER';
+    h.appendChild(await T(label, 'Text Font/S2. Subtitle', S('text/primary'), { name: 'Title' }));
+    h.appendChild(await T(count, 'Text Font/B3. Body', S('text/tertiary'), { name: 'Count' }));
+    return h;
+  };
+  content.appendChild(await heading('Folders', '3'));
+  const cards = AL('HORIZONTAL', 'Cards', 12, 0); content.appendChild(cards);
+  const fc = setOf('Folder Card'), fd = fc.componentPropertyDefinitions;
+  const fT = Object.keys(fd).find((k) => k.startsWith('Title')), fM = Object.keys(fd).find((k) => k.startsWith('Meta'));
+  for (const [t, m, st] of [['Onboarding', '15 Files', 'Selected'], ['Integrations', '5 Files', 'Default'], ['Documents', '10 Files', 'Default']]) {
+    const c = fc.children.find((x) => x.name === `State=${st}`).createInstance(); cards.appendChild(c);
+    try { c.setProperties({ [fT]: t, [fM]: m }); } catch (e) { /* noop */ }
+  }
+  const gap = figma.createFrame(); gap.name = 'Gap'; gap.fills = []; gap.resize(10, 8); content.appendChild(gap);
+  content.appendChild(await heading('Files', '3'));
+  content.appendChild(compOf('Table').createInstance());
+  app.resize(1280, 720); app.primaryAxisSizingMode = 'FIXED'; app.counterAxisSizingMode = 'FIXED';
+  for (const n of [head, content]) n.layoutSizingHorizontal = 'FILL';
+  head.counterAxisSizingMode = 'FIXED'; head.resize(head.width, 48);
+  app.description = '레퍼런스(Knowledge Base) 화면 템플릿 — Rail + Sidebar + Header(Breadcrumb · 버튼) + Folders(Folder Card) + Files(Table).';
+  f.appendChild(app);
+  f.counterAxisSizingMode = 'AUTO';
+  return f;
+}
+function compOf3(name) { return compOf(name); }
+
+
+// ================================================================ 5단계: PICKERS · CALENDAR · DISCLOSURE · PAGINATION & STEPPER · DRAWER · CHART
+// 스펙: 필드 안 박스는 사방 여백 = 위아래 여백, 떠 있는 패널 = surface-2 + border/default + Shadow/400 + radius/lg + 패딩 4
+async function floatPanel(name, pad) {
+  const p = AL('VERTICAL', name, 2, pad === undefined ? 4 : pad);
+  fillV(p, S('bg/surface-2')); strokeV(p, S('border/default')); radius(p, 'lg');
+  if (FX['Shadow/400']) await p.setEffectStyleIdAsync(FX['Shadow/400'].id);
+  return p;
+}
+function menuRow(label, state) { return inst('Menu Item', `State=${state || 'Default'}`, { Label: label, 'Leading icon': false }); }
+// 필드 틀 (높이 32, bg/field, 1px 테두리, radius/md) — 안쪽 배치는 호출하는 쪽에서
+function fieldBox(name, st, pad) {
+  const f = AL('HORIZONTAL', name, 4, pad); f.counterAxisAlignItems = 'CENTER';
+  fillV(f, S(st === 'Hover' ? 'state/hover' : 'bg/field'));
+  strokeV(f, S(st === 'Focus' || st === 'Open' ? 'border/focus' : 'border/default'));
+  radius(f, 'md');
+  return f;
+}
+function grow(n) { n.layoutGrow = 1; return n; }
+async function gap(parent, w) { const r = AL('HORIZONTAL', 'Spacer', 0, 0); parent.appendChild(r); r.layoutGrow = 1; return r; }
+
+async function buildPickers() {
+  const f = await docFrame('PICKERS', 0);
+  const OPTS = ['General Knowledge', 'Onboarding', 'Design System', 'Archive'];
+
+  // Select Menu
+  let panel = await group(f, 'Select Menu · Combobox', true);
+  let row = AL('VERTICAL', 'Row', 24, 0); panel.appendChild(row);
+  let cells = [];
+  ['Default', 'Open'].forEach(() => {});
+  for (const [i, st] of ['Default', 'Open'].entries()) {
+    const c = COMP(`State=${st}`, 'VERTICAL', 4, 0);
+    await inputField(c, { h: 32, hv: 'size/control/md', state: st, valueText: 'General Knowledge', valueColor: 'text/primary', trailing: st === 'Open' ? 'chevUp' : 'chevDown' });
+    if (st === 'Open') {
+      const m = await floatPanel('Listbox'); c.appendChild(m); m.layoutSizingHorizontal = 'FILL';
+      OPTS.forEach(() => {});
+      for (const [k, o] of OPTS.entries()) { const r = menuRow(o, k === 0 ? 'Selected' : k === 1 ? 'Hover' : 'Default'); m.appendChild(r); r.layoutSizingHorizontal = 'FILL'; }
+    }
+    fixW(c, 240);
+    cells.push({ node: c, row: 0, col: i });
+  }
+  let set = combine(cells, panel, 'Select Menu'); setOf3['Select Menu'] = set; row.appendChild(set);
+  propText(set, 'Value', 'General Knowledge', 'Value');
+  describe(set, 'Menu형 단일 선택. 트리거 = Select 필드, 목록 = Menu Item (선택 = Selected). 트리거 아래 4px, 폭 = 트리거 폭, 최대 높이 280.');
+  // Combobox
+  cells = [];
+  for (const [i, st] of ['Default', 'Open', 'Empty'].entries()) {
+    const c = COMP(`State=${st}`, 'VERTICAL', 4, 0);
+    await inputField(c, { h: 32, hv: 'size/control/md', state: st === 'Default' ? 'Default' : 'Focus', valueText: st === 'Default' ? '폴더 검색…' : st === 'Open' ? 'On' : 'xyz', valueColor: st === 'Default' ? 'text/tertiary' : 'text/primary', trailing: st === 'Default' ? 'chevDown' : 'chevUp' });
+    if (st !== 'Default') {
+      const m = await floatPanel('Listbox'); c.appendChild(m); m.layoutSizingHorizontal = 'FILL';
+      if (st === 'Open') for (const [k, o] of ['Onboarding', 'Onboarding (보관)'].entries()) { const r = menuRow(o, k === 0 ? 'Hover' : 'Default'); m.appendChild(r); r.layoutSizingHorizontal = 'FILL'; }
+      else { const e = AL('HORIZONTAL', 'Empty', 0, [8, 10, 8, 10]); e.appendChild(await T('결과 없음', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Empty' })); m.appendChild(e); }
+    }
+    fixW(c, 240);
+    cells.push({ node: c, row: 0, col: i });
+  }
+  set = combine(cells, panel, 'Combobox'); setOf3['Combobox'] = set; row.appendChild(set);
+  describe(set, '입력해서 거르는 선택. 입력 + Listbox, 결과 없으면 "결과 없음"(C1 text/tertiary).');
+  await caption(panel, 'Select Menu: State (Default · Open) | Value   ·   Combobox: State (Default · Open · Empty)   ·   목록 = Menu Item, 패널 surface-2 + border/default + Shadow/400, 패딩 4');
+
+  // Multi Select · Tag Input
+  panel = await group(f, 'Multi Select · Tag Input', true);
+  row = AL('VERTICAL', 'Row', 24, 0); panel.appendChild(row);
+  const tagI = (label) => inst('Tag', 'Color=Neutral', { Label: label, Dot: false, Removable: true });
+  cells = [];
+  for (const [i, st] of ['Default', 'Open'].entries()) {
+    const c = COMP(`State=${st}`, 'VERTICAL', 4, 0);
+    // Tag 24 → 위아래 4 (테두리 포함) → 사방 4, 오른쪽 chevron은 사방 8
+    const fb = fieldBox('Field', st, [4, 8, 4, 4]); c.appendChild(fb);
+    for (const t of ['Design', 'Research']) fb.appendChild(tagI(t));
+    await gap(fb);
+    fb.appendChild(await icon(st === 'Open' ? 'chevUp' : 'chevDown', S('icon/secondary'), 1, 'Chevron'));
+    fb.counterAxisSizingMode = 'FIXED'; fb.resize(fb.width, 32); fb.layoutSizingHorizontal = 'FILL';
+    if (st === 'Open') {
+      const m = await floatPanel('Listbox'); c.appendChild(m); m.layoutSizingHorizontal = 'FILL';
+      for (const [k, o] of ['Design', 'Research', 'Marketing', 'Engineering'].entries()) {
+        const r = AL('HORIZONTAL', 'Option', 8, [0, 10, 0, 10]); r.counterAxisAlignItems = 'CENTER'; radius(r, 'md');
+        if (k === 2) fillV(r, S('state/hover-raised'));
+        r.appendChild(inst('Checkbox', `Checked=${k < 2 ? 'On' : 'Off'}, State=Default`, { 'Show label': false }));
+        r.appendChild(await T(o, 'Text Font/B3. Body', S('text/primary'), { name: 'Label' }));
+        m.appendChild(r); r.counterAxisSizingMode = 'FIXED'; r.resize(r.width, 32); r.layoutSizingHorizontal = 'FILL';
+      }
+    }
+    fixW(c, 280);
+    cells.push({ node: c, row: 0, col: i });
+  }
+  set = combine(cells, panel, 'Multi Select'); setOf3['Multi Select'] = set; row.appendChild(set);
+  describe(set, '여러 개 선택. 필드 안 Tag(24, Removable) — 사방 4, 목록 항목은 Checkbox + 라벨 (높이 32).');
+  cells = [];
+  for (const [i, st] of ['Default', 'Focus'].entries()) {
+    const c = COMP(`State=${st}`, 'VERTICAL', 0, 0);
+    const fb = fieldBox('Field', st, [4, 10, 4, 4]); c.appendChild(fb);
+    for (const t of ['react', 'figma']) fb.appendChild(tagI(t));
+    const ph = await T(st === 'Focus' ? 'tok' : '태그 추가…', 'Text Font/B3. Body', S(st === 'Focus' ? 'text/primary' : 'text/tertiary'), { name: 'Placeholder' });
+    fb.appendChild(ph); ph.layoutGrow = 1;
+    fb.counterAxisSizingMode = 'FIXED'; fb.resize(fb.width, 32); fb.layoutSizingHorizontal = 'FILL';
+    fixW(c, 280);
+    cells.push({ node: c, row: 0, col: i });
+  }
+  set = combine(cells, panel, 'Tag Input'); setOf3['Tag Input'] = set; row.appendChild(set);
+  describe(set, '자유 입력 태그. Enter · 쉼표로 추가, 빈 입력에서 Backspace로 마지막 태그 삭제, 중복 무시.');
+  await caption(panel, 'Multi Select: State (Default · Open)   ·   Tag Input: State (Default · Focus)   ·   필드 높이 32(내용 많으면 줄바꿈), Tag 사방 4');
+
+  // Number Stepper
+  panel = await group(f, 'Number Stepper', true);
+  cells = [];
+  for (const [i, st] of ['Default', 'Focus', 'Disabled'].entries()) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 0, 0);
+    const fb = fieldBox('Field', st === 'Focus' ? 'Focus' : 'Default', 4); fb.itemSpacing = 0; c.appendChild(fb);
+    const btn = async (ic, nm, off) => {
+      const b = AL('HORIZONTAL', nm, 0, 0); center(b); fixBoth(b, 24, 24); radius(b, 'sm');
+      b.appendChild(await iconN(ic, S(off ? 'text/tertiary' : 'icon/secondary'), 0.875, 'Icon')); return b;
+    };
+    fb.appendChild(await btn('minus', 'Decrement', false));
+    const v = await T('12', 'Text Font/B3. Body', S('text/primary'), { name: 'Value' }); v.textAlignHorizontal = 'CENTER';
+    fb.appendChild(v); v.layoutGrow = 1;
+    fb.appendChild(await btn('plus', 'Increment', false));
+    fb.primaryAxisSizingMode = 'FIXED'; fb.counterAxisSizingMode = 'FIXED'; fb.resize(120, 32);
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    cells.push({ node: c, row: 0, col: i });
+  }
+  set = combine(cells, panel, 'Number Stepper'); setOf3['Number Stepper'] = set;
+  propText(set, 'Value', '12', 'Value');
+  describe(set, '수량 입력 (폭 120). 양쪽 24 버튼 사방 4, 값 가운데. min · max · step, 끝에선 버튼 비활성, ↑↓ · PageUp/Down.');
+  await caption(panel, 'State (Default · Focus · Disabled) | Value   ·   role="spinbutton"');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Select Menu · Combobox', 'State · Value', 'Select 필드, Menu Item, bg/surface-2, Shadow/400'],
+    ['Multi Select · Tag Input', 'State', 'Tag(Neutral · Removable), Checkbox, border/focus'],
+    ['Number Stepper', 'State · Value', 'bg/field, icon/secondary, radius/md · sm'],
+  ]);
+  return f;
+}
+
+// 2026년 11월: 1일 = 일요일, 30일
+const CAL = (() => {
+  const cells = [];
+  for (let d = 1; d <= 30; d++) cells.push({ d, out: false });
+  for (let d = 1; cells.length < 42; d++) cells.push({ d, out: true });
+  return cells;
+})();
+async function buildCalendar() {
+  const f = await docFrame('CALENDAR', 1);
+  let panel = await group(f, 'Calendar Day', true);
+  let cells = [];
+  const DS = ['Default', 'Hover', 'Today', 'Selected', 'Range', 'Outside', 'Disabled'];
+  for (const [i, st] of DS.entries()) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 0, 0); center(c); fixBoth(c, 32, 32);
+    radius(c, st === 'Range' ? 'none' : 'md');
+    if (st === 'Hover') fillV(c, S('state/hover-raised'));
+    if (st === 'Selected') fillV(c, S('action/primary'));
+    if (st === 'Range') fillV(c, S('state/selected'));
+    if (st === 'Today') strokeV(c, S('border/default'));
+    const fg = st === 'Selected' ? 'text/on-action' : (st === 'Outside' || st === 'Disabled') ? 'text/tertiary' : 'text/primary';
+    c.appendChild(await T('15', 'Text Font/B3. Body', S(fg), { name: 'Day' }));
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    cells.push({ node: c, row: 0, col: i });
+  }
+  let set = combine(cells, panel, 'Calendar Day'); setOf3['Calendar Day'] = set;
+  propText(set, 'Day', '15', 'Day');
+  describe(set, '날짜 칸 32×32. Today = border/default 링, Selected = action/primary, Range(사이) = state/selected · radius 0, Outside = text/tertiary.');
+  await caption(panel, 'State (Default · Hover · Today · Selected · Range · Outside · Disabled) | Day');
+
+  panel = await group(f, 'Calendar · Date Picker', true);
+  const row = AL('VERTICAL', 'Row', 24, 0); panel.appendChild(row);
+  cells = [];
+  for (const [i, mode] of ['Single', 'Range'].entries()) {
+    const c = COMP(`Mode=${mode}`, 'VERTICAL', 4, 12);
+    const hd = AL('HORIZONTAL', 'Header', 0, [0, 0, 0, 4]); hd.counterAxisAlignItems = 'CENTER'; c.appendChild(hd);
+    hd.appendChild(await T('2026년 11월', 'Text Font/B4. Body', S('text/primary'), { name: 'Month' }));
+    await gap(hd);
+    for (const [nm, ic] of [['Prev', 'chevron-left'], ['Next', 'chevron-right']]) {
+      const b = inst('Icon Button', 'Variant=Ghost, Size=sm, State=Default'); b.name = nm; hd.appendChild(b);
+      await swapIconN(b, 'Icon', ic, S('icon/secondary'));
+    }
+    hd.counterAxisSizingMode = 'FIXED'; hd.resize(224, 32); hd.layoutSizingHorizontal = 'FILL';
+    const wk = AL('HORIZONTAL', 'Weekdays', 0, 0); c.appendChild(wk);
+    for (const w of ['일', '월', '화', '수', '목', '금', '토']) {
+      const b = AL('HORIZONTAL', w, 0, 0); center(b); fixBoth(b, 32, 24);
+      b.appendChild(await T(w, 'Text Font/C1. Caption', S('text/tertiary'))); wk.appendChild(b);
+    }
+    const grid = AL('VERTICAL', 'Days', 0, 0); c.appendChild(grid);
+    for (let r = 0; r < 6; r++) {
+      const wr = AL('HORIZONTAL', 'Week ' + (r + 1), 0, 0); grid.appendChild(wr);
+      for (let k = 0; k < 7; k++) {
+        const { d, out } = CAL[r * 7 + k];
+        let st = out ? 'Outside' : 'Default';
+        if (!out && mode === 'Single') { if (d === 15) st = 'Today'; if (d === 18) st = 'Selected'; }
+        if (!out && mode === 'Range') { if (d === 10 || d === 15) st = 'Selected'; else if (d > 10 && d < 15) st = 'Range'; }
+        const dc = inst('Calendar Day', `State=${st}`, { Day: String(d) }); wr.appendChild(dc);
+      }
+    }
+    c.description = '';
+    cells.push({ node: c, row: 0, col: i });
+  }
+  let cal = combine(cells, panel, 'Calendar'); setOf3['Calendar'] = cal; row.appendChild(cal);
+  describe(cal, '달력 (폭 248 = 32×7 + 패딩 12×2). 헤더 32: 월 B4 + Prev/Next Icon Button sm. 요일 24 C1 text/tertiary, 일요일 시작. 방향키 · PageUp/Down · Enter.');
+  // Date Picker
+  cells = [];
+  for (const [i, st] of ['Default', 'Open'].entries()) {
+    const c = COMP(`State=${st}`, 'VERTICAL', 4, 0);
+    const fb = fieldBox('Field', st, [0, 10, 0, 8]); fb.itemSpacing = 8; c.appendChild(fb);
+    fb.appendChild(await iconN('calendar', S('icon/secondary'), 1, 'Icon'));
+    const v = await T('2026. 11. 18', 'Text Font/B3. Body', S('text/primary'), { name: 'Value' }); fb.appendChild(v); v.layoutGrow = 1;
+    fb.counterAxisSizingMode = 'FIXED'; fb.resize(fb.width, 32); fb.layoutSizingHorizontal = 'FILL';
+    if (st === 'Open') {
+      const m = await floatPanel('Popover', 0); c.appendChild(m);
+      m.appendChild(inst('Calendar', 'Mode=Single'));
+    }
+    fixW(c, 248);
+    cells.push({ node: c, row: 0, col: i });
+  }
+  const dp = combine(cells, panel, 'Date Picker'); setOf3['Date Picker'] = dp; row.appendChild(dp);
+  propText(dp, 'Value', '2026. 11. 18', 'Value');
+  describe(dp, '날짜 필드 + Calendar 팝오버. 아이콘 사방 8, 값 "YYYY. MM. DD", 기간이면 "2026. 11. 10 – 11. 15".');
+  await caption(panel, 'Calendar: Mode (Single · Range)   ·   Date Picker: State (Default · Open) | Value   ·   팝오버 surface-2 + border/default + Shadow/400');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Calendar Day', 'State · Day', 'action/primary, state/hover · selected, border/default, text/tertiary'],
+    ['Calendar · Date Picker', 'Mode · State · Value', 'Icon Button sm, C1 요일, bg/surface-2, Shadow/400'],
+  ]);
+  return f;
+}
+
+async function buildDisclosure() {
+  const f = await docFrame('DISCLOSURE', 2);
+  const panel = await group(f, 'Accordion', true);
+  const row = AL('VERTICAL', 'Row', 24, 0); panel.appendChild(row);
+  const cells = [];
+  for (const [i, st] of ['Closed', 'Hover', 'Open'].entries()) {
+    const c = COMP(`State=${st}`, 'VERTICAL', 0, 0);
+    const hd = AL('HORIZONTAL', 'Header', 8, 0); hd.counterAxisAlignItems = 'CENTER'; c.appendChild(hd);
+    const t = await T('공유 링크는 언제 만료되나요?', 'Text Font/B4. Body', S('text/primary'), { name: 'Title' }); hd.appendChild(t); t.layoutGrow = 1;
+    hd.appendChild(await icon(st === 'Open' ? 'chevUp' : 'chevDown', S(st === 'Hover' ? 'icon/primary' : 'icon/secondary'), 1, 'Chevron'));
+    hd.counterAxisSizingMode = 'FIXED'; hd.resize(hd.width, 44);
+    if (st === 'Open') {
+      const body = AL('VERTICAL', 'Content', 0, [0, 0, 16, 0]); c.appendChild(body);
+      body.appendChild(await T('기본은 7일이에요. 폴더 설정 › 공유에서 1일 · 30일 · 만료 없음으로 바꿀 수 있어요.', 'Text Font/B3. Body', S('text/secondary'), { name: 'Body', w: 480 }));
+      body.layoutSizingHorizontal = 'FILL';
+    }
+    hline(c, S('border/subtle'), 'Bottom');
+    fixW(c, 480); hd.layoutSizingHorizontal = 'FILL';
+    cells.push({ node: c, row: i, col: 0 });
+  }
+  const set = combine(cells, panel, 'Accordion Item'); setOf3['Accordion Item'] = set; row.appendChild(set);
+  propText(set, 'Title', '공유 링크는 언제 만료되나요?', 'Title');
+  describe(set, '접고 펴는 항목. 헤더 44: 제목 B4 + chevron 16 (열리면 위로, 200ms). 내용 B3 text/secondary, 아래 16. 항목 사이 border/subtle.');
+  const acc = COMP('Accordion', 'VERTICAL', 0, 0);
+  const QS = [['Open', '공유 링크는 언제 만료되나요?'], ['Closed', '삭제한 파일은 어디서 복구하나요?'], ['Closed', '업로드 용량 제한이 있나요?']];
+  for (const [st, q] of QS) { const it = inst('Accordion Item', `State=${st}`, { Title: q }); acc.appendChild(it); it.layoutSizingHorizontal = 'FILL'; }
+  fixW(acc, 480);
+  acc.description = 'Accordion Item 묶음. type single(하나만 열림) | multiple.';
+  row.appendChild(acc);
+  await caption(panel, 'Accordion Item: State (Closed · Hover · Open) | Title   ·   Accordion: 항목 3개 예시   ·   좌우 패딩 0 (감싸는 쪽이 정함)');
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Accordion Item · Accordion', 'State · Title', 'text/primary · secondary, icon/secondary → primary(hover), border/subtle'],
+  ]);
+  return f;
+}
+
+async function buildPagination() {
+  const f = await docFrame('PAGINATION & STEPPER', 3);
+  let panel = await group(f, 'Pagination', true);
+  let cells = [];
+  for (const [i, st] of ['Default', 'Hover', 'Current', 'Disabled', 'Ellipsis'].entries()) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 0, [0, 8, 0, 8]); center(c);
+    c.counterAxisSizingMode = 'FIXED'; c.resize(32, 32); c.minWidth = 32; c.primaryAxisSizingMode = 'AUTO';
+    radius(c, 'md');
+    if (st === 'Hover') fillV(c, S('state/hover'));
+    if (st === 'Current') fillV(c, S('state/selected'));
+    c.appendChild(await T(st === 'Ellipsis' ? '…' : '4', st === 'Current' ? 'Text Font/B4. Body' : 'Text Font/B3. Body', S(st === 'Current' ? 'text/primary' : st === 'Ellipsis' ? 'text/tertiary' : 'text/secondary'), { name: 'Label' }));
+    if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+    cells.push({ node: c, row: 0, col: i });
+  }
+  let set = combine(cells, panel, 'Pagination Item'); setOf3['Pagination Item'] = set;
+  propText(set, 'Label', '4', 'Label');
+  describe(set, '페이지 번호 32×32 (최소 폭 32, 좌우 8), radius/md. Current = state/selected + text/primary.');
+  const pg = COMP('Pagination', 'HORIZONTAL', 4, 0); pg.counterAxisAlignItems = 'CENTER';
+  const nav = async (nm, ic) => { const b = inst('Icon Button', 'Variant=Ghost, Size=md, State=Default'); b.name = nm; await swapIconN(b, 'Icon', ic, S('icon/secondary')); return b; };
+  pg.appendChild(await nav('Prev', 'chevron-left'));
+  for (const l of ['1', '…', '4', '5', '6', '…', '20']) pg.appendChild(inst('Pagination Item', `State=${l === '…' ? 'Ellipsis' : l === '5' ? 'Current' : 'Default'}`, { Label: l }));
+  pg.appendChild(await nav('Next', 'chevron-right'));
+  pg.description = '[‹] 1 … 4 5 6 … 20 [›], 사이 4. 앞뒤 1개 · 양 끝 1개 보이기.';
+  panel.appendChild(pg);
+  await caption(panel, 'Pagination Item: State (Default · Hover · Current · Disabled · Ellipsis) | Label   ·   Pagination: Icon Button md + Pagination Item');
+
+  panel = await group(f, 'Stepper', true);
+  cells = [];
+  for (const [i, st] of ['Complete', 'Current', 'Upcoming'].entries()) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 8, 0); c.counterAxisAlignItems = 'CENTER';
+    const dot = AL('HORIZONTAL', 'Indicator', 0, 0); center(dot); fixBoth(dot, 24, 24); radius(dot, 'full');
+    if (st === 'Complete') { fillV(dot, S('action/primary')); dot.appendChild(await iconN('check', S('text/on-action'), 0.875, 'Check')); }
+    else {
+      if (st === 'Current') { fillV(dot, S('bg/canvas')); strokeV(dot, S('text/primary')); } else strokeV(dot, S('border/default'));
+      dot.appendChild(await T('2', st === 'Current' ? 'Text Font/C2. Caption' : 'Text Font/C1. Caption', S(st === 'Current' ? 'text/primary' : 'text/tertiary'), { name: 'Number' }));
+    }
+    c.appendChild(dot);
+    const tx = AL('VERTICAL', 'Text', 0, 0); c.appendChild(tx);
+    tx.appendChild(await T('워크스페이스', st === 'Current' ? 'Text Font/B4. Body' : 'Text Font/B3. Body', S(st === 'Upcoming' ? 'text/tertiary' : 'text/primary'), { name: 'Label' }));
+    tx.appendChild(await T('이름 · 주소', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Description' }));
+    cells.push({ node: c, row: 0, col: i });
+  }
+  set = combine(cells, panel, 'Step'); setOf3['Step'] = set;
+  propText(set, 'Label', '워크스페이스', 'Label'); propText(set, 'Description', '이름 · 주소', 'Description'); propBool(set, 'Show description', true, 'Description');
+  describe(set, '단계 하나. 원 24 + 라벨 B3(현재 B4) + 설명 C1. Complete = action/primary + check, Current = text/primary 테두리, Upcoming = border/default.');
+  const sp = COMP('Stepper', 'HORIZONTAL', 8, 0); sp.counterAxisAlignItems = 'CENTER';
+  const STEPS = [['Complete', '계정 만들기', '이메일 인증'], ['Current', '워크스페이스', '이름 · 주소'], ['Upcoming', '팀 초대', '나중에 해도 돼요'], ['Upcoming', '완료', '']];
+  for (const [k, [st, l, d]] of STEPS.entries()) {
+    if (k > 0) { const ln = figma.createRectangle(); ln.name = 'Connector'; ln.resize(40, 1); fillV(ln, S(STEPS[k - 1][0] === 'Complete' ? 'border/strong' : 'border/default')); sp.appendChild(ln); ln.layoutGrow = 1; }
+    const it = inst('Step', `State=${st}`, { Label: l, Description: d || ' ', 'Show description': Boolean(d) });
+    const num = it.findOne((x) => x.type === 'TEXT' && x.name === 'Number'); if (num) num.characters = String(k + 1);
+    sp.appendChild(it);
+  }
+  sp.primaryAxisSizingMode = 'FIXED'; sp.resize(760, sp.height);
+  sp.description = '가로 단계 표시. 연결선 1px (지난 단계 뒤 border/strong, 그 외 border/default), 사이 8, 남은 폭 채움.';
+  panel.appendChild(sp);
+  await caption(panel, 'Step: State (Complete · Current · Upcoming) | Label · Description · Show description   ·   Stepper: Step + 연결선');
+
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Pagination Item · Pagination', 'State · Label', 'state/hover · selected, text/secondary → primary, radius/md'],
+    ['Step · Stepper', 'State · Label · Description', 'action/primary, text/on-action, border/default · strong'],
+  ]);
+  return f;
+}
+
+async function drawerBody(c) {
+  const body = AL('VERTICAL', 'Body', 16, 24); c.appendChild(body); body.layoutSizingHorizontal = 'FILL'; body.layoutGrow = 1;
+  for (const [k, v] of [['이름', 'Q4 로드맵.pdf'], ['종류', 'PDF 문서'], ['크기', '2.4 MB'], ['수정한 날짜', '2026. 11. 14 오후 3:20'], ['위치', 'General Knowledge › Planning']]) {
+    const r = AL('VERTICAL', k, 2, 0); body.appendChild(r);
+    r.appendChild(await T(k, 'Text Font/C1. Caption', S('text/tertiary')));
+    r.appendChild(await T(v, 'Text Font/B3. Body', S('text/primary')));
+  }
+}
+async function buildDrawer() {
+  const f = await docFrame('DRAWER', 4);
+  const panel = await group(f, 'Drawer', true);
+  const cells = [];
+  const DW = { sm: 320, md: 400, lg: 560 };
+  for (const [i, [sz, w]] of Object.entries(DW).entries()) {
+    const c = COMP(`Size=${sz}`, 'VERTICAL', 0, 0);
+    fillV(c, S('bg/surface-2')); hline(c, S('border/subtle'), 'Left');
+    if (FX['Shadow/700']) await c.setEffectStyleIdAsync(FX['Shadow/700'].id);
+    const hd = AL('HORIZONTAL', 'Header', 8, [0, 16, 0, 24]); hd.counterAxisAlignItems = 'CENTER'; c.appendChild(hd);
+    const t = await T('파일 정보', 'Text Font/S1. Subtitle', S('text/primary'), { name: 'Title' }); hd.appendChild(t); t.layoutGrow = 1;
+    const close = inst('Icon Button', 'Variant=Ghost, Size=sm, State=Default'); close.name = 'Close'; hd.appendChild(close);
+    await swapIcon(close, 'Icon', 'x', S('icon/secondary'));
+    hd.counterAxisSizingMode = 'FIXED'; hd.resize(hd.width, 56); hd.layoutSizingHorizontal = 'FILL';
+    await drawerBody(c);
+    const ft = AL('HORIZONTAL', 'Footer', 8, [16, 24, 16, 24]); ft.primaryAxisAlignItems = 'MAX'; c.appendChild(ft);
+    hline(ft, S('border/subtle'), 'Top');
+    ft.appendChild(inst('Button', 'Variant=Secondary, Size=md, State=Default', { Label: '닫기', 'Leading icon': false, 'Trailing icon': false }));
+    ft.appendChild(inst('Button', 'Variant=Primary, Size=md, State=Default', { Label: '열기', 'Leading icon': false, 'Trailing icon': false }));
+    ft.layoutSizingHorizontal = 'FILL';
+    c.resize(w, 560); c.primaryAxisSizingMode = 'FIXED'; c.counterAxisSizingMode = 'FIXED';
+    exposeIcons(c);
+    cells.push({ node: c, row: i, col: 0 });
+  }
+  const set = combine(cells, panel, 'Drawer'); setOf3['Drawer'] = set;
+  propBool(set, 'Footer', true, 'Footer');
+  describe(set, '옆에서 나오는 패널 (높이 100%). sm 320 · md 400 · lg 560, surface-2 + 붙은 반대쪽 border/subtle + Shadow/700. 헤더 56(S1 + 닫기), 본문 패딩 24, 푸터 border-top + 버튼 오른쪽. 뒤 bg/overlay 60%.');
+  // 예시: overlay 위 배치
+  const ex = AL('HORIZONTAL', 'Drawer · 예시', 0, 0); ex.primaryAxisAlignItems = 'MAX'; ex.clipsContent = true;
+  ex.fills = [Object.assign({}, paint(S('bg/overlay')), { opacity: 0.6 })]; radius(ex, 'lg');
+  const di = inst('Drawer', 'Size=md'); ex.appendChild(di); di.layoutSizingVertical = 'FILL';
+  ex.primaryAxisSizingMode = 'FIXED'; ex.counterAxisSizingMode = 'FIXED'; ex.resize(900, 560);
+  panel.appendChild(ex); ex.layoutSizingHorizontal = 'FILL';
+  await caption(panel, 'Size (sm 320 · md 400 · lg 560) | Footer(Boolean)   ·   예시: bg/overlay 60% 위 오른쪽 Drawer md   ·   Esc · 바깥 클릭으로 닫힘, 200ms 슬라이드');
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Drawer', 'Size · Footer', 'bg/surface-2, border/subtle, Shadow/700, bg/overlay, S1'],
+  ]);
+  return f;
+}
+
+// 차트: 시리즈 색 = brand/fg, feedback/info, feedback/success, feedback/warning (새 토큰 없음)
+const CH = { labels: ['6월', '7월', '8월', '9월', '10월', '11월'], series: [['업로드', 'brand/fg', [120, 180, 150, 220, 260, 240]], ['공유', 'feedback/info', [60, 90, 80, 120, 140, 170]]], max: 300, ticks: [0, 100, 200, 300] };
+async function chartFrame(name, W, H) {
+  const c = figma.createComponent(); if (STAGE) STAGE.appendChild(c);
+  c.name = name; c.resize(W, H); c.fills = []; c.clipsContent = false;
+  const AX = 32, BX = 20, plotW = W - AX, plotH = H - BX;
+  for (const t of CH.ticks) {
+    const y = plotH - (t / CH.max) * plotH;
+    const ln = figma.createRectangle(); ln.name = 'Grid ' + t; ln.resize(plotW, 1); fillV(ln, S('border/subtle')); c.appendChild(ln); ln.x = AX; ln.y = Math.min(y, plotH - 1);
+    const lb = await T(String(t), 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Y ' + t }); c.appendChild(lb);
+    lb.textAlignHorizontal = 'RIGHT'; lb.resize(AX - 8, lb.height); lb.x = 0; lb.y = Math.max(0, Math.min(H - lb.height, y - lb.height / 2));
+  }
+  const cw = plotW / CH.labels.length;
+  for (const [k, l] of CH.labels.entries()) {
+    const lb = await T(l, 'Text Font/C1. Caption', S('text/tertiary'), { name: 'X ' + l }); c.appendChild(lb);
+    lb.textAlignHorizontal = 'CENTER'; lb.resize(cw, lb.height); lb.x = AX + k * cw; lb.y = plotH + 4;
+  }
+  return { c, AX, plotW, plotH, cw };
+}
+async function buildChart() {
+  const f = await docFrame('CHART', 5);
+  const panel = await group(f, 'Bar Chart · Line Chart', true);
+  const row = AL('HORIZONTAL', 'Row', 40, 0); row.counterAxisAlignItems = 'MIN'; panel.appendChild(row);
+  // Bar
+  const bar = await chartFrame('Bar Chart', 440, 200);
+  {
+    const { c, AX, plotH, cw } = bar;
+    const gw = cw * 0.65, bw = (gw - 2) / CH.series.length;
+    // hover 띠 (10월)
+    const band = figma.createRectangle(); band.name = 'Hover band'; band.resize(cw, plotH); fillV(band, S('state/hover')); radius(band, 'sm');
+    c.insertChild(0, band); band.x = AX + 4 * cw; band.y = 0;
+    for (const [si, [nm, col, vals]] of CH.series.entries()) {
+      for (const [k, v] of vals.entries()) {
+        const h = Math.round((v / CH.max) * plotH);
+        const r = figma.createRectangle(); r.name = `${nm} ${CH.labels[k]}`; r.resize(bw, h); fillV(r, S(col));
+        r.setBoundVariable('topLeftRadius', F('radius/xs')); r.setBoundVariable('topRightRadius', F('radius/xs'));
+        c.appendChild(r); r.x = AX + k * cw + (cw - gw) / 2 + si * (bw + 2); r.y = plotH - h;
+      }
+    }
+    c.description = '세로 막대 (440 × 200 예시, 실제 폭 100%). 카테고리 폭의 65%, 시리즈 사이 2, 위 모서리 radius/xs. 격자 border/subtle, 축 C1 text/tertiary. hover = state/hover 띠 + Chart Tooltip.';
+  }
+  row.appendChild(bar.c);
+  // Line
+  const line = await chartFrame('Line Chart', 440, 200);
+  {
+    const { c, AX, plotH, cw } = line;
+    const px = (k) => AX + k * cw + cw / 2;
+    const py = (v) => plotH - (v / CH.max) * plotH;
+    const hx = px(4);
+    const guide = figma.createRectangle(); guide.name = 'Hover guide'; guide.resize(1, plotH); fillV(guide, S('border/default')); c.appendChild(guide); guide.x = hx; guide.y = 0;
+    for (const [nm, col, vals] of CH.series) {
+      const pts = vals.map((v, k) => [px(k), py(v)]);
+      const minX = Math.min(...pts.map((p) => p[0])), minY = Math.min(...pts.map((p) => p[1]));
+      // 영역 채움 (같은 색 10% → 0%)
+      const rgb = RESOLVED.get(S(col).id) || { r: 0.5, g: 0.5, b: 0.5 };
+      const area = figma.createVector(); area.name = nm + ' area';
+      const ad = 'M ' + pts.map((p) => `${p[0] - minX} ${p[1] - minY}`).join(' L ') + ` L ${pts[pts.length - 1][0] - minX} ${plotH - minY} L 0 ${plotH - minY} Z`;
+      area.vectorPaths = [{ windingRule: 'NONZERO', data: ad }];
+      area.fills = [{ type: 'GRADIENT_LINEAR', gradientTransform: [[0, 1, 0], [-1, 0, 1]], gradientStops: [{ position: 0, color: { ...rgb, a: 0.1 } }, { position: 1, color: { ...rgb, a: 0 } }] }];
+      area.strokes = []; c.appendChild(area); area.x = minX; area.y = minY;
+      const v = figma.createVector(); v.name = nm;
+      v.vectorPaths = [{ windingRule: 'NONE', data: 'M ' + pts.map((p) => `${p[0] - minX} ${p[1] - minY}`).join(' L ') }];
+      v.fills = []; v.strokes = [paint(S(col))]; v.strokeWeight = 1.5; v.strokeJoin = 'ROUND'; v.strokeCap = 'ROUND';
+      c.appendChild(v); v.x = minX; v.y = minY;
+      const dot = figma.createEllipse(); dot.name = nm + ' point'; dot.resize(6, 6); fillV(dot, S(col));
+      dot.strokes = [paint(S('bg/canvas'))]; dot.strokeWeight = 2; dot.strokeAlign = 'OUTSIDE';
+      c.appendChild(dot); dot.x = hx - 3; dot.y = py(vals[4]) - 3;
+    }
+    c.description = '선 1.5, 점은 hover 때만(반지름 3 + bg 2px 테두리), 영역 채움 10% → 0%. hover = 세로 기준선 border/default + Chart Tooltip.';
+  }
+  row.appendChild(line.c);
+  // Legend · Tooltip
+  const row2 = AL('HORIZONTAL', 'Row', 40, 0); row2.counterAxisAlignItems = 'MIN'; panel.appendChild(row2);
+  const lg = COMP('Chart Legend', 'HORIZONTAL', 16, 0); lg.counterAxisAlignItems = 'CENTER';
+  for (const [nm, col] of CH.series) {
+    const it = AL('HORIZONTAL', nm, 6, 0); it.counterAxisAlignItems = 'CENTER';
+    const d = figma.createRectangle(); d.name = 'Swatch'; d.resize(8, 8); d.cornerRadius = 2; fillV(d, S(col)); it.appendChild(d);
+    it.appendChild(await T(nm, 'Text Font/C1. Caption', S('text/secondary'), { name: 'Label' })); lg.appendChild(it);
+  }
+  lg.description = '범례: 점 8 (radius 2) + 라벨 C1 text/secondary, 사이 6, 항목 사이 16.';
+  row2.appendChild(lg);
+  const tip = COMP('Chart Tooltip', 'VERTICAL', 4, [8, 10, 8, 10]);
+  fillV(tip, S('bg/surface-2')); strokeV(tip, S('border/default')); radius(tip, 'md');
+  if (FX['Shadow/400']) await tip.setEffectStyleIdAsync(FX['Shadow/400'].id);
+  tip.appendChild(await T('10월', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Title' }));
+  for (const [nm, col, vals] of CH.series) {
+    const r = AL('HORIZONTAL', nm, 6, 0); r.counterAxisAlignItems = 'CENTER'; tip.appendChild(r);
+    const d = figma.createRectangle(); d.name = 'Swatch'; d.resize(8, 8); d.cornerRadius = 2; fillV(d, S(col)); r.appendChild(d);
+    const l = await T(nm, 'Text Font/C1. Caption', S('text/secondary'), { name: 'Label' }); r.appendChild(l); l.layoutGrow = 1;
+    r.appendChild(await T(String(vals[4]), 'Text Font/C1. Caption', S('text/primary'), { name: 'Value' }));
+    r.layoutSizingHorizontal = 'FILL';
+  }
+  fixW(tip, 160);
+  tip.description = '차트 hover 정보. surface-2 + border/default + Shadow/400, radius/md, 패딩 8 10.';
+  row2.appendChild(tip);
+  await caption(panel, 'Bar Chart · Line Chart: 440 × 200 예시 (코드에선 폭 100%)   ·   시리즈 색 순서 brand/fg → feedback/info → success → warning   ·   Chart Legend · Chart Tooltip');
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Bar Chart · Line Chart', '— (데이터로 그림)', 'brand/fg, feedback/info·success·warning, border/subtle, text/tertiary'],
+    ['Chart Legend · Chart Tooltip', '—', 'text/secondary · primary, bg/surface-2, Shadow/400'],
+  ]);
+  return f;
+}
+
+// ---------------------------------------------------------------- cleanup & relocate
+// 이전 실행이 중간에 멈추며 남긴 조각 정리: 페이지 바로 아래에 떨어진 우리 variant 컴포넌트, 임시 프레임
+function cleanupStrays() {
+  let n = 0;
+  for (const c of [...page.children]) {
+    if ((c.type === 'COMPONENT' && (OUR_VARIANT.test(c.name) || c.name === 'Menu')) || c.name === '__ultima_staging') { c.remove(); n++; }
+  }
+  for (const c of [...section.children]) if (c.name === '__ultima_staging') { c.remove(); n++; }
+  if (n) log.push(`이전 실행 잔여물 ${n}개 정리`);
+}
+
+// 1단계(ROW1)는 윗줄, 2단계(ROW2)는 그 아래 줄로 정렬하고 섹션 크기를 내용에 맞춘다
+function relocate() {
+  const GAP = 77, X0 = 63, Y0 = 53, ROW_GAP = 160;
+  const pick = (name) => {
+    const inSection = section.children.find((c) => c.type === 'FRAME' && c.name === name);
+    if (inSection) return { f: inSection, moved: false };
+    const onPage = page.children.find((c) => c.type === 'FRAME' && c.name === name);
+    if (onPage) { section.appendChild(onPage); return { f: onPage, moved: true }; }
+    return null;
+  };
+  const moved = [], missing = [];
+  let x = X0, bottom1 = Y0, right = 0;
+  for (const name of ROW1) {
+    const r = pick(name); if (!r) { missing.push(name); continue; }
+    if (r.moved) moved.push(name);
+    r.f.x = x; r.f.y = Y0; x += r.f.width + GAP;
+    bottom1 = Math.max(bottom1, Y0 + r.f.height);
+  }
+  right = Math.max(right, x);
+  const y2 = bottom1 + ROW_GAP;
+  const row2 = [];
+  let bottom2 = y2;
+  x = X0;
+  for (const name of ROW2) {
+    const r = pick(name); if (!r) { missing.push(name); continue; }
+    if (r.moved) moved.push(name);
+    r.f.x = x; r.f.y = y2; x += r.f.width + GAP;
+    bottom2 = Math.max(bottom2, y2 + r.f.height);
+    row2.push(r.f);
+  }
+  right = Math.max(right, x);
+  // 3단계 줄 (있는 것만)
+  const y3 = bottom2 + ROW_GAP;
+  const row3 = [];
+  let bottom3 = y3;
+  x = X0;
+  for (const name of ROW3) {
+    const r = pick(name); if (!r) continue;
+    if (r.moved) moved.push(name);
+    r.f.x = x; r.f.y = y3; x += r.f.width + GAP;
+    bottom3 = Math.max(bottom3, y3 + r.f.height);
+    row3.push(r.f);
+  }
+  right = Math.max(right, x);
+  // 4단계 줄
+  const y4 = bottom3 + ROW_GAP;
+  const row4 = [];
+  let bottom4 = y4;
+  x = X0;
+  for (const name of ROW4) {
+    const r = pick(name); if (!r) continue;
+    if (r.moved) moved.push(name);
+    r.f.x = x; r.f.y = y4; x += r.f.width + GAP;
+    bottom4 = Math.max(bottom4, y4 + r.f.height);
+    row4.push(r.f);
+  }
+  right = Math.max(right, x);
+  // 5단계 줄
+  const y5 = bottom4 + ROW_GAP;
+  const row5 = [];
+  let bottom5 = y5;
+  x = X0;
+  for (const name of ROW5) {
+    const r = pick(name); if (!r) continue;
+    if (r.moved) moved.push(name);
+    r.f.x = x; r.f.y = y5; x += r.f.width + GAP;
+    bottom5 = Math.max(bottom5, y5 + r.f.height);
+    row5.push(r.f);
+  }
+  right = Math.max(right, x);
+  const bottom = row5.length ? bottom5 : row4.length ? bottom4 : row3.length ? bottom3 : bottom2;
+  // 넓히기만 하고 줄이지는 않는다 (섹션 안 다른 요소가 밖으로 밀려나지 않도록)
+  section.resizeWithoutConstraints(Math.max(section.width, right - GAP + X0), Math.max(section.height, bottom + ROW_GAP));
+  log.push(`2단계 프레임 ${row2.length}/${ROW2.length}개를 1단계 아래 줄(y=${Math.round(y2)})에 배치`);
+  if (row3.length) log.push(`3단계 프레임 ${row3.length}/${ROW3.length}개를 그 아래 줄(y=${Math.round(y3)})에 배치`);
+  if (row4.length) log.push(`4단계 프레임 ${row4.length}/${ROW4.length}개를 그 아래 줄(y=${Math.round(y4)})에 배치`);
+  if (row5.length) log.push(`5단계 프레임 ${row5.length}/${ROW5.length}개를 그 아래 줄(y=${Math.round(y5)})에 배치`);
+  if (moved.length) log.push('섹션 밖에서 옮겨온 프레임: ' + moved.join(', '));
+  if (missing.length) log.push('없는 프레임: ' + missing.join(', '));
+  const target = row5.length ? row5 : row4.length ? row4 : row3.length ? row3 : row2.length ? row2 : [section];
+  figma.currentPage.selection = target;
+  figma.viewport.scrollAndZoomIntoView(target);
+  return row2;
+}
+
+// ---------------------------------------------------------------- main
+async function setup() {
+  page = await figma.getNodeByIdAsync(PAGE_ID);
+  if (!page) throw new Error('product 페이지(0:1)를 찾을 수 없습니다. mypj_v2 파일에서 실행하세요.');
+  await figma.setCurrentPageAsync(page);
+  section = await figma.getNodeByIdAsync(SECTION_ID);
+  if (!section) throw new Error('Ultima 섹션(115:2)을 찾을 수 없습니다.');
+}
+
+let currentStep = null;
+async function build() {
+  cleanupStrays();
+  figma.notify('1/6 semantic 토큰 갱신 중…');
+  await buildTokens();
+  await loadMaps();
+  STAGE = figma.createFrame();
+  STAGE.name = '__ultima_staging'; STAGE.fills = []; STAGE.resize(10, 10);
+  section.appendChild(STAGE); STAGE.x = 63; STAGE.y = 53;
+  const frames = [];
+  const steps = [['BUTTON', buildButtons], ['INPUT & SELECT', buildInputs], ['SELECTION CONTROLS', buildSelection], ['BADGE & TAG', buildBadges], ['CARD', buildCards]];
+  for (let k = 0; k < steps.length; k++) {
+    currentStep = steps[k][0];
+    figma.notify(`${k + 2}/6 ${currentStep} 만드는 중…`);
+    frames.push(await steps[k][1]());
+    log.push(currentStep + ' 완료');
+  }
+  currentStep = null;
+  STAGE.remove(); STAGE = null;
+  const sets = frames.flatMap((fr) => fr.findAll((n) => n.type === 'COMPONENT_SET'));
+  const variants = sets.reduce((a, s) => a + s.children.length, 0);
+  log.push(`컴포넌트 세트 ${sets.length}개 · variant ${variants}개 + Menu`);
+  relocate();
+}
+
+async function build3() {
+  cleanupStrays();
+  await loadMaps();
+  for (const need of ['Button', 'Badge', 'Icon Button']) if (!setOf(need)) throw new Error(need + ' 세트가 없습니다. 먼저 2단계를 만드세요.');
+  STAGE = figma.createFrame();
+  STAGE.name = '__ultima_staging'; STAGE.fills = []; STAGE.resize(10, 10);
+  section.appendChild(STAGE); STAGE.x = 63; STAGE.y = 53;
+  const frames = [];
+  const steps = [['DATA DISPLAY', buildDataDisplay], ['NAVIGATION', buildNavigation], ['OVERLAY', buildOverlay], ['FEEDBACK', buildFeedback]];
+  for (let k = 0; k < steps.length; k++) {
+    currentStep = steps[k][0];
+    figma.notify(`${k + 1}/4 ${currentStep} 만드는 중…`);
+    frames.push(await steps[k][1]());
+    log.push(currentStep + ' 완료');
+  }
+  currentStep = null;
+  STAGE.remove(); STAGE = null;
+  const sets = frames.flatMap((fr) => fr.findAll((n) => n.type === 'COMPONENT_SET'));
+  const singles = frames.flatMap((fr) => fr.findAll((n) => n.type === 'COMPONENT' && n.parent.type !== 'COMPONENT_SET'));
+  log.push(`3단계: 컴포넌트 세트 ${sets.length}개 · variant ${sets.reduce((a, s) => a + s.children.length, 0)}개 + 조합 컴포넌트 ${singles.length}개`);
+  relocate();
+}
+
+async function build4() {
+  cleanupStrays();
+  await loadMaps();
+  for (const need of ['Button', 'Icon Button', 'Badge', 'Menu Item', 'Segment', 'Tree Item', 'Card']) if (!setOf(need)) throw new Error(need + ' 세트가 없습니다. 2 · 3단계를 먼저 만드세요.');
+  if (!compOf('Table')) throw new Error('Table 컴포넌트가 없습니다. 3단계를 먼저 만드세요.');
+  STAGE = figma.createFrame();
+  STAGE.name = '__ultima_staging'; STAGE.fills = []; STAGE.resize(10, 10);
+  section.appendChild(STAGE); STAGE.x = 63; STAGE.y = 53;
+  const frames = [];
+  // 의존 순서: STATUS(Progress) → FILES → COMMAND(Search Input) → APP SHELL(Rail · Sidebar · Breadcrumb) → TEMPLATE
+  const steps = [['STATUS', buildStatus], ['FILES', buildFiles], ['COMMAND', buildCommand], ['APP SHELL', buildAppShell], ['TEMPLATE · KNOWLEDGE BASE', buildTemplate]];
+  for (let k = 0; k < steps.length; k++) {
+    currentStep = steps[k][0];
+    figma.notify(`${k + 1}/5 ${currentStep} 만드는 중…`);
+    frames.push(await steps[k][1]());
+    log.push(currentStep + ' 완료');
+  }
+  currentStep = null;
+  STAGE.remove(); STAGE = null;
+  const sets = frames.flatMap((fr) => fr.findAll((n) => n.type === 'COMPONENT_SET'));
+  const singles = frames.flatMap((fr) => fr.findAll((n) => n.type === 'COMPONENT' && n.parent.type !== 'COMPONENT_SET'));
+  log.push(`4단계: 컴포넌트 세트 ${sets.length}개 · variant ${sets.reduce((a, s) => a + s.children.length, 0)}개 + 조합 컴포넌트 ${singles.length}개`);
+  relocate();
+}
+
+async function build5() {
+  cleanupStrays();
+  await loadMaps();
+  for (const need of ['Button', 'Icon Button', 'Menu Item', 'Tag', 'Checkbox']) if (!setOf(need)) throw new Error(need + ' 세트가 없습니다. 2 · 3단계를 먼저 만드세요.');
+  STAGE = figma.createFrame();
+  STAGE.name = '__ultima_staging'; STAGE.fills = []; STAGE.resize(10, 10);
+  section.appendChild(STAGE); STAGE.x = 63; STAGE.y = 53;
+  const frames = [];
+  const steps = [['PICKERS', buildPickers], ['CALENDAR', buildCalendar], ['DISCLOSURE', buildDisclosure], ['PAGINATION & STEPPER', buildPagination], ['DRAWER', buildDrawer], ['CHART', buildChart]];
+  for (let k = 0; k < steps.length; k++) {
+    currentStep = steps[k][0];
+    figma.notify(`${k + 1}/6 ${currentStep} 만드는 중…`);
+    frames.push(await steps[k][1]());
+    log.push(currentStep + ' 완료');
+  }
+  currentStep = null;
+  STAGE.remove(); STAGE = null;
+  await normalizeIconStrokes(frames);
+  const sets = frames.flatMap((fr) => fr.findAll((n) => n.type === 'COMPONENT_SET'));
+  const singles = frames.flatMap((fr) => fr.findAll((n) => n.type === 'COMPONENT' && n.parent.type !== 'COMPONENT_SET'));
+  log.push(`5단계: 컴포넌트 세트 ${sets.length}개 · variant ${sets.reduce((a, s) => a + s.children.length, 0)}개 + 조합 컴포넌트 ${singles.length}개`);
+  relocate();
+}
+
+// command: 'build' | 'build3' | 'build4' | 'relocate'. 성공하면 log 배열, 실패하면 정리 후 단계 정보를 붙여 throw.
+async function runUltima(command) {
+  try {
+    await setup();
+    if (command === 'icons') { await normalizeIconStrokes(section.children.filter((c) => c.type === 'FRAME' && !ROW1.includes(c.name))); return log; }
+    if (command === 'relocate') { cleanupStrays(); relocate(); return log; }
+    if (command === 'build3') { await build3(); return log; }
+    if (command === 'build4') { await build4(); return log; }
+    if (command === 'build5') { await build5(); return log; }
+    await build();
+    return log;
+  } catch (e) {
+    // 실패한 단계의 반쯤 만든 프레임과 임시 프레임을 지워 캔버스에 조각을 남기지 않는다
+    try { if (STAGE && !STAGE.removed) STAGE.remove(); } catch (_) { /* noop */ }
+    try {
+      if (currentStep && section) {
+        const half = section.children.find((c) => c.type === 'FRAME' && c.name === currentStep);
+        if (half) half.remove();
+      }
+    } catch (_) { /* noop */ }
+    const where = currentStep ? `[${currentStep} 단계] ` : '';
+    throw new Error(where + (e && e.message ? e.message : e) + ' — 완료된 것: ' + (log.join(' · ') || '없음'));
+  }
+}
+
+// 독립 플러그인으로 실행될 때만 자동 실행. Claude Bridge의 run_js로 보낼 때는 args.bridge=true 이고
+// 이 파일 끝에 `return await runUltima(args.command);` 를 붙여 보낸다.
+if (!(typeof args !== 'undefined' && args && args.bridge)) {
+  runUltima(figma.command)
+    .then((l) => figma.closePlugin((figma.command === 'relocate' ? '재배치 완료 — ' : 'Ultima 2단계 완료 — ') + l.join(' · ')))
+    .catch((e) => { console.error(e); figma.closePlugin('오류 ' + e.message); });
+}

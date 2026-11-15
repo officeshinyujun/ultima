@@ -1,0 +1,5 @@
+/* Ultima 전체 스타일. 라이브러리 사용 시 `import '@ultima/ds/styles.css'` */
+@import './tokens.css';
+@import './base.css';
+@import './primitives.css';
+@import './components.css';
