@@ -1,6 +1,6 @@
 {
   "name": "ultima-ds",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Ultima 디자인 시스템 — React 컴포넌트 라이브러리 (Figma mypj_v2 / Ultima 섹션과 같은 토큰)",
   "keywords": [
     "design-system",
