@@ -339,7 +339,7 @@ export const PAGES4: DocPage[] = [
     importCode: imp('Alert, Banner'),
     preview: () => <div style={{ width: 200 }}><Alert tone="info" title="새 버전" /></div>,
     examples: [
-      { title: 'Alert', code: `<Alert tone="warning" title="저장 공간이 거의 찼어요" onClose={…}>\n  50 GB 중 46 GB를 쓰고 있어요.\n</Alert>`, render: () => <Stack gap={8} style={{ width: 560 }}><Alert tone="info" title="새 버전을 쓸 수 있어요" onClose={() => {}}>새로고침하면 Ultima 2.4가 적용돼요.</Alert><Alert tone="success" title="동기화가 끝났어요" /><Alert tone="warning" title="저장 공간이 거의 찼어요" actions={<Button size="sm" variant="secondary">공간 관리</Button>}>50 GB 중 46 GB를 쓰고 있어요.</Alert><Alert tone="danger" title="연결이 끊겼어요">변경 사항이 저장되지 않을 수 있어요.</Alert></Stack> },
+      { title: 'Alert', code: `<Alert tone="warning" title="저장 공간이 거의 찼어요" onClose={…}>\n  50 GB 중 46 GB를 쓰고 있어요.\n</Alert>`, render: () => <Stack gap={8} style={{ width: 560 }}><Alert tone="info" title="새 버전을 쓸 수 있어요" onClose={() => {}}>새로고침하면 Ultima 2.4가 적용돼요.</Alert><Alert tone="success" title="동기화가 끝났어요" onClose={() => {}} /><Alert tone="warning" title="저장 공간이 거의 찼어요" actions={<Button size="sm" variant="secondary">공간 관리</Button>}>50 GB 중 46 GB를 쓰고 있어요.</Alert><Alert tone="danger" title="연결이 끊겼어요">변경 사항이 저장되지 않을 수 있어요.</Alert></Stack> },
       { title: 'Banner', code: `<Banner tone="brand" action={<Button size="sm" variant="ghost">자세히</Button>}>…</Banner>`, render: () => <Stack gap={8} style={{ width: '100%' }}>{(['neutral', 'brand', 'warning'] as const).map((t) => <Banner key={t} tone={t} action={<Button size="sm" variant="ghost">자세히</Button>} onClose={() => {}}>정기 점검: 11월 20일 02:00 – 03:00 동안 업로드가 멈춰요.</Banner>)}</Stack> },
     ],
     props: [

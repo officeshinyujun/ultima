@@ -341,6 +341,10 @@ button.ult-file-chip__main { cursor: pointer; }
 .ult-alert__desc { font-size: var(--type-b3-size); line-height: var(--type-b3-line); color: var(--color-text-secondary); }
 .ult-alert__actions { display: flex; gap: var(--s-8); padding-top: var(--s-8); }
 .ult-alert > .ult-icon-button { margin: -4px -4px 0 0; }
+/* 제목만 있는 한 줄 Alert: Toast처럼 닫기 · 아이콘을 상자 높이 가운데로 */
+.ult-alert:not(:has(.ult-alert__desc, .ult-alert__actions)) { align-items: center; }
+.ult-alert:not(:has(.ult-alert__desc, .ult-alert__actions)) .ult-alert__icon { padding-top: 0; }
+.ult-alert:not(:has(.ult-alert__desc, .ult-alert__actions)) > .ult-icon-button { margin: -4px -4px -4px 0; }
 .ult-banner {
   position: relative; display: flex; align-items: center; justify-content: center; gap: var(--s-8); min-height: 40px; padding: 4px var(--s-48, 48px);
   background: var(--_bg); color: var(--color-text-primary); font-size: var(--type-b3-size); line-height: var(--type-b3-line); text-align: center;
