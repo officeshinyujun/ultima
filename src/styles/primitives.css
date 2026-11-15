@@ -83,6 +83,11 @@
 .ult-field__label { font-size: var(--type-label-size); line-height: var(--type-label-line); font-weight: var(--type-label-weight); text-transform: uppercase; color: var(--color-text-secondary); }
 .ult-field__message { font-size: var(--type-c1-size); line-height: var(--type-c1-line); font-weight: var(--type-c1-weight); color: var(--color-text-tertiary); }
 .ult-field[data-invalid] .ult-field__message { color: var(--color-feedback-danger); }
+/* 필수 * · (선택) · 오류 아이콘 14 */
+.ult-field__required { color: var(--color-feedback-danger); }
+.ult-field__optional { margin-left: var(--s-4); font-size: var(--type-c1-size); font-weight: var(--type-c1-weight); text-transform: none; color: var(--color-text-tertiary); }
+.ult-field__message { display: flex; align-items: flex-start; gap: var(--s-4); }
+.ult-field__error-icon { flex: none; width: 14px; height: 14px; margin-top: calc((var(--type-c1-line) - 14px) / 2); }
 
 .ult-input, .ult-select, .ult-textarea {
   --_h: var(--size-control-md);
@@ -171,12 +176,16 @@
 .ult-checkbox svg { position: absolute; width: 12px; height: 12px; stroke-width: 3; opacity: 0; }
 .ult-choice__input:checked + .ult-checkbox,
 .ult-choice__input:indeterminate + .ult-checkbox,
+.ult-choice__input[data-indeterminate] + .ult-checkbox,
 .ult-choice__input:checked + .ult-radio { background: var(--color-action-primary); border-color: transparent; }
 .ult-choice:hover .ult-choice__input:checked + .ult-checkbox,
 .ult-choice:hover .ult-choice__input:indeterminate + .ult-checkbox,
+.ult-choice:hover .ult-choice__input[data-indeterminate] + .ult-checkbox,
 .ult-choice:hover .ult-choice__input:checked + .ult-radio { background: var(--color-action-primary-hover); }
-.ult-choice__input:checked:not(:indeterminate) + .ult-checkbox .ult-checkbox__check { opacity: 1; }
-.ult-choice__input:indeterminate + .ult-checkbox .ult-checkbox__dash { opacity: 1; }
+.ult-choice__input:checked:not(:indeterminate):not([data-indeterminate]) + .ult-checkbox .ult-checkbox__check { opacity: 1; }
+/* data-indeterminate: DOM 속성을 못 쓰는 환경(Dioxus SSR 등)용 — :indeterminate와 같다 */
+.ult-choice__input:indeterminate + .ult-checkbox .ult-checkbox__dash,
+.ult-choice__input[data-indeterminate] + .ult-checkbox .ult-checkbox__dash { opacity: 1; }
 .ult-choice__input:checked + .ult-radio::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-on-action); }
 
 .ult-switch {
@@ -244,6 +253,7 @@
 .ult-avatar[data-size='xs'] { --_s: 20px; --_fs: var(--type-c3-size); }
 .ult-avatar[data-size='sm'] { --_s: 24px; --_fs: var(--type-c2-size); }
 .ult-avatar[data-size='lg'] { --_s: 40px; --_fs: var(--type-s2-size); }
+.ult-avatar[data-size='xl'] { --_s: 48px; --_fs: var(--type-s1-size); }
 .ult-avatar[data-tone='brand'] { background: var(--color-brand-bg); color: var(--color-brand-fg); }
 .ult-avatar[data-tone='success'] { background: var(--color-feedback-success-bg); color: var(--color-feedback-success); }
 .ult-avatar[data-tone='info'] { background: var(--color-feedback-info-bg); color: var(--color-feedback-info); }

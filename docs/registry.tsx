@@ -10,6 +10,7 @@ import { ColorsPage, ElevationPage, MotionPage, RadiusPage, SpacingPage, Typogra
 import { PAGES3 } from './registry3';
 import { PAGES4 } from './registry4';
 import { PAGES5 } from './registry5';
+import { PAGES6 } from './registry6';
 
 // ───────────────────────────────────────── 타입
 export type Group =
@@ -329,7 +330,7 @@ function SwatchPreview() {
   );
 }
 
-export const PAGES: DocPage[] = [...PAGES12, ...PAGES3, ...PAGES4, ...PAGES5];
+export const PAGES: DocPage[] = [...PAGES12, ...PAGES3, ...PAGES4, ...PAGES5, ...PAGES6];
 
 export const byId = (id: string) => PAGES.find((p) => p.id === id);
 export const ordered = () => GROUP_ORDER.flatMap((g) => PAGES.filter((p) => p.group === g).sort((a, b) => a.order - b.order));

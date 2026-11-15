@@ -214,6 +214,16 @@ function Intro({ embedded = false }: { embedded?: boolean }) {
 
 const ROADMAP: { stage: string; tone: 'brand' | 'info' | 'neutral' | 'success'; why: string; items: [string, string, string][] }[] = [
   {
+    stage: '6단계 · 완료', tone: 'success',
+    why: '설정 화면을 만드는 데 필요한 부품. Figma 여섯째 줄(SLIDER · FORM · TEMPLATE · SETTINGS)과 같은 수치예요 — 템플릿 › Settings.',
+    items: [
+      ['Slider · RangeSlider', '선택 컨트롤', 'track 4 · thumb 16, 눌러서 이동 · 드래그, 두 손잡이는 넘지 못함'],
+      ['Form 검증 (Field required · ErrorSummary · useForm)', '텍스트 입력', 'blur 뒤부터 검사, 제출 시 요약으로 포커스'],
+      ['FormSection · SettingRow', '컨테이너', '섹션 사이 32, 행 위아래 16 + border/subtle'],
+      ['Settings 템플릿', '템플릿', '값이 바뀌면 저장 바, 되돌리기 · 저장'],
+    ],
+  },
+  {
     stage: '5단계 · 완료', tone: 'success',
     why: '레퍼런스 밖으로 넓힌 부품. Figma 다섯째 줄(PICKERS · CALENDAR · DISCLOSURE · PAGINATION & STEPPER · DRAWER · CHART)과 같은 수치예요.',
     items: [
@@ -251,14 +261,12 @@ const ROADMAP: { stage: string; tone: 'brand' | 'info' | 'neutral' | 'success'; 
     ],
   },
   {
-    stage: '6단계 · 다음 후보', tone: 'brand',
-    why: '실제 화면(설정 · 대시보드 · 온보딩)을 만들면서 필요해지는 순서로 고르면 돼요.',
+    stage: '7단계 · 다음 후보', tone: 'brand',
+    why: '실제 화면(대시보드 · 온보딩 · 알림)을 만들면서 필요해지는 순서로 고르면 돼요.',
     items: [
-      ['Slider · RangeSlider', '선택 컨트롤', '용량 · 가격 범위 필터'],
-      ['Form 검증 패턴', '텍스트 입력', 'Field 오류 묶음, 제출 시 첫 오류로 포커스'],
       ['DataGrid 정렬 · 선택', '데이터 표시', 'Table + 행 체크 · 일괄 작업 바'],
       ['Charts 확장 (Area · Donut · Sparkline)', '차트', '사용량 카드 · 비율'],
-      ['설정 · 온보딩 템플릿', '템플릿', 'Accordion · Stepper · Drawer 조합'],
+      ['온보딩 템플릿', '템플릿', 'Stepper · Form · Drawer 조합'],
       ['Notification center', '알림', '벨 아이콘 + 목록 Drawer, 읽음 처리'],
     ],
   },

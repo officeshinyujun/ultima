@@ -155,3 +155,15 @@ svg.lucide { stroke-width: 1.875; }
 .docs-surface { border: var(--border-width-default) solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-bg-surface-2); }
 .docs-drawer-thumb { position: relative; width: 160px; height: 96px; border: var(--border-width-default) solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-bg-canvas); overflow: hidden; }
 .docs-drawer-thumb span { position: absolute; top: 0; right: 0; bottom: 0; width: 64px; border-left: var(--border-width-default) solid var(--color-border-subtle); background: var(--color-bg-surface-2); box-shadow: var(--shadow-700); }
+
+/* 6단계: Settings 템플릿 */
+.docs-w-200 { width: 200px; }
+.docs-settings { max-width: 640px; padding: var(--s-8); } /* AppShell 본문 24 + 8 = 32 */
+.docs-savebar {
+  position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; gap: var(--s-8); margin-top: var(--s-8);
+  padding: var(--s-12) var(--s-16); border: var(--border-width-default) solid var(--color-border-default); border-radius: var(--radius-lg);
+  background: var(--color-bg-surface-2); box-shadow: var(--shadow-600); --color-state-hover: var(--color-state-hover-raised);
+  animation: docs-savebar-in var(--motion-duration-base) var(--motion-easing-standard);
+}
+@keyframes docs-savebar-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .docs-savebar { animation: none; } }

@@ -1,6 +1,6 @@
 import {
   forwardRef, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
-  type KeyboardEvent, type MutableRefObject, type ReactNode,
+  type FocusEvent, type KeyboardEvent, type MutableRefObject, type ReactNode,
 } from 'react';
 import { Check, ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react';
 import { cx } from '../utils/cx';
@@ -26,6 +26,11 @@ interface FieldBase {
   id?: string;
   'aria-label'?: string;
   'aria-describedby'?: string;
+  'aria-required'?: boolean;
+  'aria-labelledby'?: string;
+  /** 폼 이름 · blur (useForm의 field()를 펼쳐 넣을 때) */
+  name?: string;
+  onBlur?: (e: FocusEvent<HTMLElement>) => void;
   className?: string;
 }
 
@@ -333,9 +338,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
           setOpen(true);
         }}
         onClick={() => { if (!open) show(); }}
-        onBlur={() => { if (open) { close(); setText(current?.label ?? ''); } }}
-        onKeyDown={onKey}
         {...aria}
+        onBlur={(e) => { aria.onBlur?.(e); if (open) { close(); setText(current?.label ?? ''); } }}
+        onKeyDown={onKey}
       />
       <span className="ult-input__trailing ult-combobox__chevron" aria-hidden>{open ? <ChevronUp /> : <ChevronDown />}</span>
       <Listbox id={lid} open={open} options={list} active={active} floating={floating} pos={pos} width={width} emptyText={emptyText}
@@ -466,8 +471,8 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(function Tag
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (text.trim()) add(text); }
           else if (e.key === 'Backspace' && !text && tags.length) { e.preventDefault(); setTags(tags.slice(0, -1)); }
         }}
-        onBlur={() => { if (text.trim()) add(text); }}
         {...aria}
+        onBlur={(e) => { aria.onBlur?.(e); if (text.trim()) add(text); }}
       />
     </div>
   );
@@ -524,7 +529,8 @@ export const NumberStepper = forwardRef<HTMLInputElement, NumberStepperProps>(fu
         disabled={disabled}
         value={draft ?? String(num)}
         onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
+        {...aria}
+        onBlur={(e) => { aria.onBlur?.(e); commit(); }}
         onKeyDown={(e) => {
           const d = { ArrowUp: stepBy, ArrowDown: -stepBy, PageUp: stepBy * 10, PageDown: -stepBy * 10 }[e.key];
           if (d !== undefined) { e.preventDefault(); setDraft(null); set(num + d); }
@@ -532,7 +538,6 @@ export const NumberStepper = forwardRef<HTMLInputElement, NumberStepperProps>(fu
           else if (e.key === 'End' && Number.isFinite(max)) { e.preventDefault(); set(max); }
           else if (e.key === 'Enter') commit();
         }}
-        {...aria}
       />
       <IconButton className="ult-number__btn" icon={<Plus />} aria-label={incrementLabel} tabIndex={-1}
         disabled={disabled || num >= max} onMouseDown={(e) => e.preventDefault()} onClick={() => set(num + stepBy)} />

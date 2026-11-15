@@ -2,7 +2,7 @@ import {
   cloneElement, forwardRef, isValidElement, useId,
   type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, CircleAlert } from 'lucide-react';
 import { cx } from '../utils/cx';
 
 export interface FieldProps {
@@ -10,31 +10,58 @@ export interface FieldProps {
   label?: ReactNode;
   /** 아래 도움말 (Figma: Helper · Show helper) */
   helper?: ReactNode;
-  /** 오류 메시지 — 있으면 Error 상태가 되고 helper 대신 보인다 */
+  /** 오류 메시지 — 있으면 Error 상태가 되고 helper 대신 보인다 (앞에 circle-alert 14) */
   error?: ReactNode;
-  /** 입력 요소 하나 (Input · Textarea · Select) */
-  children: ReactElement<{ id?: string; invalid?: boolean; 'aria-describedby'?: string }>;
+  /** 필수 — 라벨 뒤 " *"(feedback/danger), 안쪽 입력에 aria-required (Figma: Required) */
+  required?: boolean;
+  /** 선택 입력 — 라벨 뒤 "(선택)" */
+  optional?: boolean;
+  /** 입력 요소 하나 (Input · Textarea · Select · SelectMenu · Slider …) */
+  children: ReactElement<{ id?: string; invalid?: boolean; 'aria-describedby'?: string; 'aria-required'?: boolean; 'aria-labelledby'?: string }>;
   className?: string;
 }
 
-/** 라벨 + 입력 + 도움말 묶음. 안의 입력에 id · aria-describedby · invalid를 자동으로 연결한다 */
-export function Field({ label, helper, error, children, className }: FieldProps) {
+/**
+ * 라벨 + 입력 + 도움말 묶음. 안의 입력에 id · aria-describedby · invalid · aria-required를 자동으로 연결한다.
+ * <label for>로 이름을 못 붙이는 부품(Slider처럼 role만 있는 것)은 aria-labelledby로 잇는다.
+ */
+export function Field({ label, helper, error, required, optional, children, className }: FieldProps) {
   const uid = useId();
   const id = children.props.id ?? uid;
   const msgId = `${id}-msg`;
+  const labelId = `${id}-label`;
   const message = error ?? helper;
+  const byLabel = Boolean(label) && Boolean((children.type as { labelledBy?: boolean } | undefined)?.labelledBy);
   const control = isValidElement(children)
     ? cloneElement(children, {
         id,
         invalid: Boolean(error) || children.props.invalid,
-        'aria-describedby': message ? msgId : undefined,
+        'aria-describedby': [children.props['aria-describedby'], message ? msgId : undefined].filter(Boolean).join(' ') || undefined,
+        ...(required ? { 'aria-required': true } : {}),
+        ...(byLabel && !children.props['aria-labelledby'] ? { 'aria-labelledby': labelId } : {}),
       })
     : children;
   return (
     <div className={cx('ult-field', className)} data-invalid={error ? true : undefined}>
-      {label && <label className="ult-field__label" htmlFor={id}>{label}</label>}
+      {label && (
+        <label
+          id={labelId}
+          className="ult-field__label"
+          htmlFor={id}
+          onClick={byLabel ? () => document.getElementById(id)?.focus() : undefined}
+        >
+          {label}
+          {required && <span className="ult-field__required" aria-hidden> *</span>}
+          {optional && <span className="ult-field__optional">(선택)</span>}
+        </label>
+      )}
       {control}
-      {message && <div id={msgId} className="ult-field__message" role={error ? 'alert' : undefined}>{message}</div>}
+      {message && (
+        <div id={msgId} className="ult-field__message" role={error ? 'alert' : undefined}>
+          {error && <CircleAlert className="ult-field__error-icon" aria-hidden />}
+          <span>{message}</span>
+        </div>
+      )}
     </div>
   );
 }

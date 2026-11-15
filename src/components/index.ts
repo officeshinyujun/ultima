@@ -42,3 +42,8 @@ export { Drawer } from './Drawer';
 export type { DrawerProps } from './Drawer';
 export { BarChart, LineChart, ChartLegend } from './Chart';
 export type { BarChartProps, LineChartProps, ChartSeries, ChartColor, ChartDatum } from './Chart';
+// 6단계
+export { Slider, RangeSlider } from './Slider';
+export type { SliderProps, RangeSliderProps, SliderMark } from './Slider';
+export { Form, ErrorSummary, FormSection, SettingRow } from './Form';
+export type { FormProps, ErrorSummaryProps, ErrorSummaryItem, FormSectionProps, SettingRowProps } from './Form';

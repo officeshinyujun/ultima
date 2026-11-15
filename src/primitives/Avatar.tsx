@@ -1,7 +1,7 @@
 import { Children, forwardRef, isValidElement, useState, type HTMLAttributes, type ReactElement } from 'react';
 import { cx } from '../utils/cx';
 
-export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg';
+export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 export type AvatarTone = 'neutral' | 'brand' | 'success' | 'info';
 
 export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
@@ -9,7 +9,7 @@ export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
   name: string;
   /** 이미지 주소. 없거나 못 불러오면 이니셜로 */
   src?: string;
-  /** xs 20 · sm 24 · md 32 · lg 40 */
+  /** xs 20 · sm 24 · md 32 · lg 40 · xl 48 */
   size?: AvatarSize;
   /** 지정하지 않으면 name으로 정해진다 (같은 사람은 늘 같은 색) */
   tone?: AvatarTone;
