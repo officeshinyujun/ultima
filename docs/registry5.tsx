@@ -3,10 +3,10 @@ import { FileText, Folder, Image, Users } from 'lucide-react';
 import {
   Accordion, AccordionItem, BarChart, Button, Calendar, ChartLegend, Collapsible, Combobox, DatePicker, Drawer, Field, Inline, Input, LineChart,
   MultiSelect, NumberStepper, Pagination, SelectMenu, Stack, Stepper, TagInput, Text, type DateRange, type PickerOption,
-} from '@ultima/ds';
+} from 'ultima-ds';
 import type { DocPage } from './registry';
 
-const imp = (names: string) => `import { ${names} } from '@ultima/ds'`;
+const imp = (names: string) => `import { ${names} } from 'ultima-ds'`;
 
 // ───────────────────────────────────────── 데모 데이터
 const FOLDERS: PickerOption[] = [

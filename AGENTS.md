@@ -1,6 +1,6 @@
 # AGENTS.md — Ultima design system (web)
 
-Guide for AI coding agents working **in** this repo or **building apps with** `@ultima/ds`.
+Guide for AI coding agents working **in** this repo or **building apps with** `ultima-ds`.
 UI copy and code comments are Korean; keep that style.
 
 ## What this is
@@ -69,8 +69,8 @@ There is no unit-test runner; verify by `typecheck` + `build` + `build:docs`, th
 ## Using the library (apps)
 
 ```tsx
-import '@ultima/ds/styles.css';
-import { Button, Field, Input, ToastProvider, useToast, VStack } from '@ultima/ds';
+import 'ultima-ds/styles.css';
+import { Button, Field, Input, ToastProvider, useToast, VStack } from 'ultima-ds';
 import { Upload } from 'lucide-react';
 
 // theme: dark by default; light = data-theme="light" on <html> (or any ancestor)
@@ -82,7 +82,7 @@ import { Upload } from 'lucide-react';
 </ToastProvider>
 ```
 
-Component catalog (all from `@ultima/ds`):
+Component catalog (all from `ultima-ds`):
 - Layout/text: `Stack Inline VStack HStack Text Heading Separator ScrollArea ResizablePanels ResizablePanel ResizeHandle`
 - Actions: `Button IconButton Toggle ToggleGroup ToggleGroupItem ButtonGroup`
 - Inputs: `Field Input Textarea NativeSelect SelectMenu Combobox MultiSelect TagInput NumberStepper SearchInput InputGroup InputGroupButton PasswordInput OtpInput InlineEdit Checkbox Radio Switch Slider RangeSlider Calendar DatePicker Dropzone`

@@ -1,4 +1,4 @@
-# @ultima/ds — Ultima 디자인 시스템
+# ultima-ds — Ultima 디자인 시스템
 
 Figma `mypj_v2` › product › **Ultima** 섹션과 토큰 · 이름 · 상태가 1:1로 맞는 React 컴포넌트 라이브러리.
 구성은 [Lumen](https://design-system-gold-two.vercel.app/#/library)을 참고했다: **tokens → primitives → components**, 그룹별 문서.
@@ -34,12 +34,20 @@ figma-plugin/                Figma 쪽 빌더 (2단계 컴포넌트 생성 · �
 | `npm run tokens:pull` | Figma에서 토큰을 다시 받아 생성 (Claude Bridge 서버 + Figma의 Claude Bridge 플러그인 필요) |
 | `npm run typecheck` | 타입 검사 |
 
+## 설치
+
+```sh
+npm i ultima-ds lucide-react wanted-sans
+```
+
+React 18 이상이 필요하다 (peer). 폰트(Wanted Sans)는 포함하지 않으니 `wanted-sans`를 같이 설치해 불러온다.
+
 ## 사용
 
 ```tsx
 import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css';
-import '@ultima/ds/styles.css';          // 토큰 + 컴포넌트 스타일 (전역 리셋 없음)
-import { Button, Field, Input } from '@ultima/ds';
+import 'ultima-ds/styles.css';          // 토큰 + 컴포넌트 스타일 (전역 리셋 없음)
+import { Button, Field, Input } from 'ultima-ds';
 import { Plus } from 'lucide-react';
 
 // <html data-theme="dark"> (기본) 또는 "light"
@@ -53,11 +61,12 @@ import { Plus } from 'lucide-react';
 - Dark = `ultima-semantic`, Light = `ultima-semantic-light` 컬렉션. Figma 플랜이 모드 1개만 허용해 컬렉션을 나눴고, 코드에서는 `[data-theme]`로 합쳐진다.
 - `tokens.css`는 생성 파일 — 고치지 말고 Figma를 고친 뒤 `npm run tokens:pull`.
 
-## 다음 단계
-
-1~4단계 완료 — 레퍼런스 화면을 Ultima 부품만으로 조립한 템플릿이 있다 (문서 `#/c/template-kb`, Figma `TEMPLATE · KNOWLEDGE BASE`).
-5단계 후보는 문서 사이트의 **로드맵**(`#/c/roadmap`) 참고: Select(Menu형) · Combobox, Accordion, Pagination, DatePicker, Drawer, Chart.
+## 참고
 
 - Toast를 쓰려면 앱 루트를 `<ToastProvider>`로 감싼다.
 - AppShell은 기본 높이 100dvh — 앱 루트에 바로 둔다.
 - 색을 바꾸면 `npm run audit:contrast`로 대비를 확인한다.
+
+## 라이선스
+
+MIT

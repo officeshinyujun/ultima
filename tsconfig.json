@@ -12,8 +12,8 @@
     "resolveJsonModule": true,
     "baseUrl": ".",
     "paths": {
-      "@ultima/ds": ["src/index.ts"],
-      "@ultima/ds/*": ["src/*"]
+      "ultima-ds": ["src/index.ts"],
+      "ultima-ds/*": ["src/*"]
     }
   },
   "include": ["src", "docs"]

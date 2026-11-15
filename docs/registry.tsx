@@ -5,7 +5,7 @@ import {
 import {
   Badge, Button, Card, CardMedia, CardText, Checkbox, Chip, Field, Heading, IconButton, Inline, Input, Menu, MenuItem,
   MenuSeparator, NativeSelect, Radio, Stack, Switch, Tag, Text, Textarea, VStack, HStack,
-} from '@ultima/ds';
+} from 'ultima-ds';
 import { ColorsPage, ElevationPage, MotionPage, RadiusPage, SpacingPage, TypographyPage } from './foundations';
 import { PAGES3 } from './registry3';
 import { PAGES4 } from './registry4';
@@ -39,7 +39,7 @@ export interface DocPage {
   preview?: () => ReactNode;
 }
 
-const imp = (names: string) => `import { ${names} } from '@ultima/ds'`;
+const imp = (names: string) => `import { ${names} } from 'ultima-ds'`;
 
 // ───────────────────────────────────────── 예제에 쓰는 작은 상태 컴포넌트
 function ChipsDemo() {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Moon, Search, Sun } from 'lucide-react';
-import { Badge, IconButton, Inline, Input, Stack, Tag, Text } from '@ultima/ds';
+import { Badge, IconButton, Inline, Input, Stack, Tag, Text } from 'ultima-ds';
 import { GROUP_ORDER, PAGES, byId, ordered, type DocPage } from './registry';
 
 // ───────────────────────────────────────── 해시 라우팅: #/ · #/library · #/c/<id>
@@ -177,20 +177,20 @@ function Intro({ embedded = false }: { embedded?: boolean }) {
     <Stack gap={24}>
       <section>
         <h2 className="docs-h2">설치</h2>
-        <CodeBlock code={`npm i @ultima/ds lucide-react wanted-sans`} />
+        <CodeBlock code={`npm i ultima-ds lucide-react wanted-sans`} />
       </section>
       <section>
         <h2 className="docs-h2">시작하기</h2>
-        <CodeBlock code={`// 앱 진입점에서 한 번\nimport 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css'\nimport '@ultima/ds/styles.css'\n\n// <html data-theme="dark"> 또는 "light"\nimport { Button } from '@ultima/ds'\nimport { Plus } from 'lucide-react'\n\n<Button leadingIcon={<Plus />}>새 폴더</Button>`} />
+        <CodeBlock code={`// 앱 진입점에서 한 번\nimport 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css'\nimport 'ultima-ds/styles.css'\n\n// <html data-theme="dark"> 또는 "light"\nimport { Button } from 'ultima-ds'\nimport { Plus } from 'lucide-react'\n\n<Button leadingIcon={<Plus />}>새 폴더</Button>`} />
       </section>
       <section>
         <h2 className="docs-h2">구조</h2>
         <table className="docs-props">
           <tbody>
             <tr><td><code>tokens</code></td><td>Figma 변수에서 자동 생성한 CSS 변수 (<code>npm run tokens:pull</code>)</td></tr>
-            <tr><td><code>@ultima/ds/primitives</code></td><td>Stack · Text · Button · Input · Checkbox … 단일 요소</td></tr>
-            <tr><td><code>@ultima/ds/components</code></td><td>Card · Menu … primitives를 조합한 부품</td></tr>
-            <tr><td><code>@ultima/ds/styles.css</code></td><td>토큰 + 모든 컴포넌트 스타일 (전역 리셋 없음)</td></tr>
+            <tr><td><code>ultima-ds/primitives</code></td><td>Stack · Text · Button · Input · Checkbox … 단일 요소</td></tr>
+            <tr><td><code>ultima-ds/components</code></td><td>Card · Menu … primitives를 조합한 부품</td></tr>
+            <tr><td><code>ultima-ds/styles.css</code></td><td>토큰 + 모든 컴포넌트 스타일 (전역 리셋 없음)</td></tr>
           </tbody>
         </table>
       </section>

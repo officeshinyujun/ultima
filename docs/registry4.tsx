@@ -7,10 +7,10 @@ import {
   MenuItem, MenuSeparator, Progress, Rail, RailItem, SearchInput, SegmentedControl, Sidebar, Skeleton, Spinner, Stack,
   Text, TreeView, UploadItem, Avatar, useToast, DataTable, ResizablePanels, ResizablePanel, ResizeHandle,
   InlineEdit, Timeline, TimelineItem, type DataTableColumn, formatHotkey, type CommandItem, type FileKind, type TreeNode,
-} from '@ultima/ds';
+} from 'ultima-ds';
 import type { DocPage } from './registry';
 
-const imp = (names: string) => `import { ${names} } from '@ultima/ds'`;
+const imp = (names: string) => `import { ${names} } from 'ultima-ds'`;
 
 // ───────────────────────────────────────── 데모
 function UploadDemo() {

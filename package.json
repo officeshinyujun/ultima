@@ -1,13 +1,33 @@
 {
-  "name": "@ultima/ds",
+  "name": "ultima-ds",
   "version": "0.1.0",
   "description": "Ultima 디자인 시스템 — React 컴포넌트 라이브러리 (Figma mypj_v2 / Ultima 섹션과 같은 토큰)",
+  "keywords": [
+    "design-system",
+    "react",
+    "components",
+    "ui",
+    "dark-mode",
+    "tokens"
+  ],
+  "license": "MIT",
+  "author": "Yujun shin",
+  "homepage": "https://github.com/officeshinyujun/ultima#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/officeshinyujun/ultima.git"
+  },
+  "bugs": {
+    "url": "https://github.com/officeshinyujun/ultima/issues"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"
   ],
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -36,7 +56,8 @@
     "tokens": "node scripts/build-tokens.mjs && node scripts/sync-rust.mjs",
     "tokens:pull": "node scripts/pull-tokens.mjs && npm run tokens",
     "audit:contrast": "node scripts/audit-contrast.mjs",
-    "rust:check": "npm run tokens && cd rust && cargo test --workspace"
+    "rust:check": "npm run tokens && cd rust && cargo test --workspace",
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
   "peerDependencies": {
     "react": ">=18",
@@ -55,5 +76,8 @@
     "typescript": "^5.9.3",
     "vite": "^8.3.8",
     "wanted-sans": "^1.0.3"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

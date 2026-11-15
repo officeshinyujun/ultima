@@ -2754,7 +2754,7 @@ async function buildContent() {
   const f = await docFrame('CONTENT', 4);
   let panel = await group(f, 'Code Block · Code', true);
   let cells = [];
-  const LINES = ['npm install @ultima/ds', "import '@ultima/ds/styles.css';", "import { Button } from '@ultima/ds';"];
+  const LINES = ['npm install ultima-ds', "import 'ultima-ds/styles.css';", "import { Button } from 'ultima-ds';"];
   for (const [i, ln] of ['Off', 'On'].entries()) {
     const c = COMP(`Line numbers=${ln}`, 'VERTICAL', 0, 0); c.clipsContent = true;
     fillV(c, S('bg/surface-1')); strokeV(c, S('border/subtle')); radius(c, 'lg');

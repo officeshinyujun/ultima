@@ -7,10 +7,10 @@ import {
   Avatar, Button, ButtonGroup, Code, CodeBlock, DataTable, DropdownMenu, Field, FileIcon, HoverCard, IconButton, InlineEdit, InputGroup,
   InputGroupButton, MenuItem, MenuSeparator, OtpInput, PasswordInput, ResizablePanel, ResizablePanels, ResizeHandle, ScrollArea, Separator,
   Stack, Text, Timeline, TimelineItem, Toggle, ToggleGroup, ToggleGroupItem, useToast, VStack, type DataTableColumn,
-} from '@ultima/ds';
+} from 'ultima-ds';
 import type { DocPage } from './registry';
 
-const imp = (names: string) => `import { ${names} } from '@ultima/ds'`;
+const imp = (names: string) => `import { ${names} } from 'ultima-ds'`;
 
 // ───────────────────────────────────────── 데이터
 interface FileRow { id: string; name: string; by: string; size: number; modified: number; when: string }
@@ -195,7 +195,7 @@ function HoverCardDemo() {
   );
 }
 
-const SNIPPET = `import { ToastProvider, useToast } from '@ultima/ds'
+const SNIPPET = `import { ToastProvider, useToast } from 'ultima-ds'
 
 export function UploadButton() {
   const { toast } = useToast()
@@ -401,10 +401,10 @@ export const PAGES7: DocPage[] = [
     id: 'code-block', title: 'CodeBlock · Code', group: '데이터 표시', order: 21, figma: 'Code Block',
     description: '코드 상자. 헤더 36(파일 이름 + 복사 → 2초간 ✓), 본문 고정폭 13/20 · 가로 스크롤, 줄 번호 옵션. 문법 강조는 없어요. 글 안의 짧은 코드는 Code.',
     importCode: imp('CodeBlock, Code'),
-    preview: () => <Text>설치: <Code>npm i @ultima/ds</Code></Text>,
+    preview: () => <Text>설치: <Code>npm i ultima-ds</Code></Text>,
     examples: [
       { title: '파일 이름 · 줄 번호', code: `<CodeBlock title="UploadButton.tsx" code={source} lineNumbers />`, render: () => <div style={{ width: '100%' }}><CodeBlock title="UploadButton.tsx" code={SNIPPET} lineNumbers /></div> },
-      { title: '인라인', code: `<Text>설치: <Code>npm i @ultima/ds</Code></Text>`, render: () => <Text>설치하려면 <Code>npm i @ultima/ds</Code>를 실행하고 <Code>@ultima/ds/styles.css</Code>를 불러오세요.</Text> },
+      { title: '인라인', code: `<Text>설치: <Code>npm i ultima-ds</Code></Text>`, render: () => <Text>설치하려면 <Code>npm i ultima-ds</Code>를 실행하고 <Code>ultima-ds/styles.css</Code>를 불러오세요.</Text> },
     ],
     props: [
       { name: 'code', type: 'string', description: '보여 줄 코드' },

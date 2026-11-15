@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, Inline, Stack, Text, tokens } from '@ultima/ds';
+import { Button, Card, Inline, Stack, Text, tokens } from 'ultima-ds';
 
 const groupBy = <T,>(list: readonly T[], key: (t: T) => string) => {
   const m = new Map<string, T[]>();

@@ -6,10 +6,10 @@ import {
   AppShell, Avatar, Breadcrumb, Button, Checkbox, ErrorSummary, Field, Form, FormSection, HStack, Input, List, ListItem,
   NativeSelect, Rail, RailItem, RangeSlider, SelectMenu, SettingRow, Sidebar, Slider, Switch, Text, Textarea,
   useForm, useToast, type PickerOption,
-} from '@ultima/ds';
+} from 'ultima-ds';
 import type { DocPage } from './registry';
 
-const imp = (names: string) => `import { ${names} } from '@ultima/ds'`;
+const imp = (names: string) => `import { ${names} } from 'ultima-ds'`;
 const won = (v: number) => `₩${v.toLocaleString('ko-KR')}`;
 const mb = (v: number) => `${v} MB`;
 

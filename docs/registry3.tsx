@@ -4,10 +4,10 @@ import {
   Avatar, AvatarGroup, Button, Dialog, DropdownMenu, EmptyState, Field, IconButton, Inline, Input, List, ListItem, MenuItem, MenuSeparator,
   Popover, SegmentedControl, Stack, Tab, TabList, TabPanel, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Tabs, Text,
   Tooltip, TreeView, useToast, type SortDirection, type TreeNode,
-} from '@ultima/ds';
+} from 'ultima-ds';
 import type { DocPage } from './registry';
 
-const imp = (names: string) => `import { ${names} } from '@ultima/ds'`;
+const imp = (names: string) => `import { ${names} } from 'ultima-ds'`;
 
 // ───────────────────────────────────────── 데모
 const TREE: TreeNode[] = [
