@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeftRight, ChartColumn, Copy, Database, FolderInput, FolderOpen, FolderPlus, House, Layers, Link, PanelLeft, Pencil, Plus, Settings, Share2, Trash2, Upload,
+  ArrowLeftRight, ChartColumn, Copy, Database, Download, MessageSquare, X, FolderInput, FolderOpen, FolderPlus, House, Layers, Link, PanelLeft, Pencil, Plus, Settings, Share2, Trash2, Upload,
 } from 'lucide-react';
 import {
   Alert, AppShell, Banner, Breadcrumb, Button, FolderCard, CommandMenu, ContextMenu, Dropzone, FileChip, FileIcon, IconButton, Inline, Kbd,
-  MenuItem, MenuSeparator, Progress, Rail, RailItem, SearchInput, SegmentedControl, Sidebar, Skeleton, Spinner, Stack, Table, TableBody, TableCell, TableHead,
-  TableHeaderCell, TableRow, Text, TreeView, UploadItem, Avatar, useToast, formatHotkey, type CommandItem, type FileKind, type SortDirection, type TreeNode,
+  MenuItem, MenuSeparator, Progress, Rail, RailItem, SearchInput, SegmentedControl, Sidebar, Skeleton, Spinner, Stack,
+  Text, TreeView, UploadItem, Avatar, useToast, DataTable, ResizablePanels, ResizablePanel, ResizeHandle,
+  InlineEdit, Timeline, TimelineItem, type DataTableColumn, formatHotkey, type CommandItem, type FileKind, type TreeNode,
 } from '@ultima/ds';
 import type { DocPage } from './registry';
 
@@ -87,10 +88,16 @@ const KB_TREE: TreeNode[] = [
   { id: 'design', label: 'Onboarding Design' }, { id: 'interviews', label: 'Team Interviews' },
 ];
 const KB_FILES = [
-  { name: 'Onboarding-Guide.pdf', by: 'kevin@mail.com', when: '2 days ago' },
-  { name: 'Product-Roadmap.docx', by: 'antonwe@gmail.com', when: 'Yesterday' },
-  { name: 'Team-Interviews.mp4', by: 'mia@mail.com', when: 'Mar 4' },
-  { name: 'Q3-Metrics.xlsx', by: 'kevin@mail.com', when: 'Feb 28' },
+  { name: 'Onboarding-Guide.pdf', by: 'kevin@mail.com', when: '2 days ago', order: 3, size: '2.4 MB' },
+  { name: 'Product-Roadmap.docx', by: 'antonwe@gmail.com', when: 'Yesterday', order: 4, size: '840 KB' },
+  { name: 'Team-Interviews.mp4', by: 'mia@mail.com', when: 'Mar 4', order: 2, size: '128 MB' },
+  { name: 'Q3-Metrics.xlsx', by: 'kevin@mail.com', when: 'Feb 28', order: 1, size: '96 KB' },
+];
+type KbFile = (typeof KB_FILES)[number];
+const KB_COLUMNS: DataTableColumn<KbFile>[] = [
+  { id: 'name', header: 'Name', hideable: false, sortValue: (f) => f.name, cell: (f) => <span className="docs-dt-name"><FileIcon name={f.name} size="sm" /><span className="docs-ellipsis">{f.name}</span></span> },
+  { id: 'by', header: 'Added By', width: 180, sortValue: (f) => f.by, cell: (f) => <span className="docs-dt-name"><Avatar size="sm" name={f.by} /><span className="docs-ellipsis">{f.by}</span></span> },
+  { id: 'when', header: 'Modified', width: 112, muted: true, sortValue: (f) => f.order, cell: (f) => f.when },
 ];
 const findPath = (nodes: TreeNode[], id: string, trail: TreeNode[] = []): TreeNode[] | null => {
   for (const n of nodes) {
@@ -106,15 +113,17 @@ export function KnowledgeBase({ height = 720 }: { height?: number }) {
   const [view, setView] = useState('folders');
   const [sel, setSel] = useState<string | null>('general');
   const [card, setCard] = useState('onboarding');
-  const [sort, setSort] = useState<SortDirection>('asc');
+  const [preview, setPreview] = useState<string | null>('Onboarding-Guide.pdf');
   const [cmd, setCmd] = useState(false);
   const { toast } = useToast();
   const path = useMemo(() => findPath(KB_TREE, sel ?? 'general') ?? [], [sel]);
   const current = path[path.length - 1];
   const folders = current?.children ?? KB_TREE[0].children!;
-  const files = [...KB_FILES].sort((a, b) => (sort === 'desc' ? -1 : 1) * a.name.localeCompare(b.name));
+  const files = KB_FILES;
+  const previewFile = KB_FILES.find((f) => f.name === preview) ?? null;
   return (
     <AppShell
+      className="docs-kb-shell"
       style={{ height }}
       rail={
         <Rail logo={<span className="docs-kb-logo"><Layers size={16} /></span>}>
@@ -137,40 +146,63 @@ export function KnowledgeBase({ height = 720 }: { height?: number }) {
         <Button size="sm" leadingIcon={<Plus />} onClick={() => toast({ tone: 'success', title: '새 폴더를 만들었어요' })}>새로 만들기</Button>
       </>}
     >
-      <Stack gap={32}>
-        <Stack gap={12}>
-          <Inline gap={6}><Text variant="s2">Folders</Text><Text tone="tertiary">{folders.length}</Text></Inline>
-          <div className="docs-kb-folders">
-            {folders.length ? folders.map((f) => (
-              <FolderCard key={f.id} title={f.label} meta={`${f.count ?? 0} Files`} selected={card === f.id} onClick={() => setCard(f.id)} onDoubleClick={() => setSel(f.id)} />
-            )) : <Text tone="tertiary">하위 폴더가 없어요</Text>}
+      <ResizablePanels className="docs-kb-split">
+        <ResizablePanel defaultSize={70} minSize={50}>
+          <div className="docs-kb-main">
+            <Stack gap={32}>
+              <Stack gap={12}>
+                <Inline gap={6}><Text variant="s2">Folders</Text><Text tone="tertiary">{folders.length}</Text></Inline>
+                <div className="docs-kb-folders">
+                  {folders.length ? folders.map((f) => (
+                    <FolderCard key={f.id} title={f.label} meta={`${f.count ?? 0} Files`} selected={card === f.id} onClick={() => setCard(f.id)} onDoubleClick={() => setSel(f.id)} />
+                  )) : <Text tone="tertiary">하위 폴더가 없어요</Text>}
+                </div>
+              </Stack>
+              <Stack gap={12}>
+                <Inline gap={6}><Text variant="s2">Files</Text><Text tone="tertiary">{files.length}</Text></Inline>
+                <DataTable caption="파일" data={files} columns={KB_COLUMNS} getRowId={(f) => f.name} rowLabel={(f) => f.name}
+                  searchText={(f) => f.name} searchPlaceholder="파일 검색…" defaultSort={{ id: 'name', direction: 'asc' }} pageSize={0}
+                  onRowClick={(f) => setPreview(f.name)} activeRowId={preview}
+                  batchActions={(ids, clear) => (<>
+                    <Button size="sm" variant="secondary" leadingIcon={<FolderInput />} onClick={() => { toast({ title: `${ids.length}개를 옮겼어요` }); clear(); }}>이동</Button>
+                    <Button size="sm" variant="secondary" leadingIcon={<Download />}>다운로드</Button>
+                    <Button size="sm" variant="danger" leadingIcon={<Trash2 />} onClick={() => { toast({ tone: 'danger', title: `${ids.length}개를 지웠어요`, action: { label: '실행 취소', onClick: () => {} } }); clear(); }}>삭제</Button>
+                  </>)}
+                  rowActions={(f) => (<>
+                    <MenuItem icon={<FolderOpen />} onClick={() => setPreview(f.name)}>열기</MenuItem>
+                    <MenuItem icon={<Pencil />} hint="F2">이름 바꾸기</MenuItem>
+                    <MenuSeparator />
+                    <MenuItem icon={<Trash2 />} danger onClick={() => toast({ tone: 'danger', title: `${f.name} 삭제`, action: { label: '실행 취소', onClick: () => {} } })}>삭제</MenuItem>
+                  </>)} />
+              </Stack>
+            </Stack>
           </div>
-        </Stack>
-        <Stack gap={12}>
-          <Inline gap={6}><Text variant="s2">Files</Text><Text tone="tertiary">{files.length}</Text></Inline>
-          <Table caption="파일">
-            <TableHead><tr>
-              <TableHeaderCell sort={sort} onSort={() => setSort(sort === 'asc' ? 'desc' : 'asc')}>Name</TableHeaderCell>
-              <TableHeaderCell width={240}>Added By</TableHeaderCell>
-              <TableHeaderCell width={120}>Modified</TableHeaderCell>
-            </tr></TableHead>
-            <TableBody>
-              {files.map((f) => (
-                <ContextMenu key={f.name} content={<>
-                  <MenuItem icon={<FolderOpen />}>열기</MenuItem><MenuItem icon={<Pencil />} hint="F2">이름 바꾸기</MenuItem><MenuSeparator />
-                  <MenuItem icon={<Trash2 />} danger onClick={() => toast({ tone: 'danger', title: `${f.name} 삭제`, action: { label: '실행 취소', onClick: () => {} } })}>삭제</MenuItem>
-                </>}>
-                  <TableRow tabIndex={0}>
-                    <TableCell><Inline gap={8}><FileIcon name={f.name} size="sm" />{f.name}</Inline></TableCell>
-                    <TableCell><Inline gap={8}><Avatar size="sm" name={f.by} />{f.by}</Inline></TableCell>
-                    <TableCell muted>{f.when}</TableCell>
-                  </TableRow>
-                </ContextMenu>
-              ))}
-            </TableBody>
-          </Table>
-        </Stack>
-      </Stack>
+        </ResizablePanel>
+        <ResizeHandle aria-label="미리보기 폭" />
+        <ResizablePanel defaultSize={30} minSize={22} maxSize={45}>
+          {previewFile ? (
+            <aside className="docs-kb-preview" aria-label="파일 미리보기">
+              <Inline gap={8} justify="space-between">
+                <FileIcon name={previewFile.name} size="lg" />
+                <IconButton size="sm" icon={<X />} aria-label="미리보기 닫기" onClick={() => setPreview(null)} />
+              </Inline>
+              <Text variant="s2"><InlineEdit label="파일 이름" defaultValue={previewFile.name} key={previewFile.name} onChange={(v) => toast({ tone: 'success', title: `이름을 ${v}(으)로 바꿨어요` })} /></Text>
+              <dl className="docs-kb-meta">
+                <dt>올린 사람</dt><dd>{previewFile.by}</dd>
+                <dt>크기</dt><dd>{previewFile.size}</dd>
+                <dt>수정</dt><dd>{previewFile.when}</dd>
+              </dl>
+              <Text variant="b4">활동</Text>
+              <Timeline>
+                <TimelineItem tone="brand" title={<><b>{previewFile.by.split('@')[0]}</b> 업로드</>} time={previewFile.when} />
+                <TimelineItem icon={<MessageSquare />} title={<><b>mia</b> 댓글</>} time="1시간 전">최신 버전 맞죠?</TimelineItem>
+              </Timeline>
+            </aside>
+          ) : (
+            <div className="docs-kb-preview" data-empty><Text tone="tertiary">파일을 누르면 여기에 보여요</Text></div>
+          )}
+        </ResizablePanel>
+      </ResizablePanels>
       <CommandMenu open={cmd} onOpenChange={setCmd} hotkey={null} items={[
         ...['general', 'onboarding', 'integrations', 'documents', 'design', 'interviews'].map((id) => ({ id, group: '폴더로 이동', label: findPath(KB_TREE, id)!.slice(-1)[0].label as string, icon: <FolderOpen />, onSelect: () => setSel(id) })),
         { id: 'new', group: '명령', label: '새 폴더', icon: <FolderPlus />, shortcut: 'mod+n', onSelect: () => toast({ title: '새 폴더' }) },
@@ -186,7 +218,7 @@ export const PAGES4: DocPage[] = [
   {
     id: 'template-kb', title: 'Knowledge Base', group: '템플릿', order: 1, figma: 'Template · Knowledge Base',
     description: '레퍼런스 화면을 Ultima 부품만으로 조립했어요. 트리 · 브레드크럼 · 카드 · 표가 서로 연결돼 있고, 검색창이나 ⌘K로 명령 메뉴를 열고, 표의 행을 우클릭해 보세요.',
-    importCode: imp('AppShell, Rail, RailItem, Sidebar, Breadcrumb, SearchInput, TreeView, Card, Table, CommandMenu, ContextMenu'),
+    importCode: imp('AppShell, Rail, RailItem, Sidebar, Breadcrumb, SearchInput, TreeView, FolderCard, DataTable, ResizablePanels, InlineEdit, Timeline, CommandMenu'),
     preview: () => <div className="docs-kb-thumb"><span /><span /><span><i /><i /><i /></span></div>,
     examples: [{ title: '전체 화면 (1280 × 720 기준)', description: '좁은 화면(768px 미만)에서는 사이드바가 숨겨져요.', code: `<AppShell\n  rail={<Rail logo={…}>{<RailItem … />}</Rail>}\n  sidebar={<Sidebar title="Knowledge Base" top={<SearchInput hotkey="mod+k" />}>\n    <SegmentedControl … />\n    <TreeView items={tree} selected={sel} onSelect={setSel} />\n  </Sidebar>}\n  header={<Breadcrumb items={path} />}\n>\n  …Folders(Card) · Files(Table)…\n</AppShell>`, render: () => <div className="docs-kb-frame"><KnowledgeBase /></div> }],
   },

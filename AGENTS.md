@@ -83,12 +83,12 @@ import { Upload } from 'lucide-react';
 ```
 
 Component catalog (all from `@ultima/ds`):
-- Layout/text: `Stack Inline VStack HStack Text Heading`
-- Actions: `Button IconButton`
-- Inputs: `Field Input Textarea NativeSelect SelectMenu Combobox MultiSelect TagInput NumberStepper SearchInput Checkbox Radio Switch Slider RangeSlider Calendar DatePicker Dropzone`
-- Display: `Badge Tag Chip Avatar AvatarGroup Kbd Spinner Skeleton Progress FileIcon FileChip UploadItem Card CardMedia CardText FolderCard List ListItem Table(+Head/Body/Row/HeaderCell/Cell) TreeView BarChart LineChart ChartLegend EmptyState Alert Banner`
+- Layout/text: `Stack Inline VStack HStack Text Heading Separator ScrollArea ResizablePanels ResizablePanel ResizeHandle`
+- Actions: `Button IconButton Toggle ToggleGroup ToggleGroupItem ButtonGroup`
+- Inputs: `Field Input Textarea NativeSelect SelectMenu Combobox MultiSelect TagInput NumberStepper SearchInput InputGroup InputGroupButton PasswordInput OtpInput InlineEdit Checkbox Radio Switch Slider RangeSlider Calendar DatePicker Dropzone`
+- Display: `Badge Tag Chip Avatar AvatarGroup Kbd Spinner Skeleton Progress FileIcon FileChip UploadItem Card CardMedia CardText FolderCard List ListItem Table(+Head/Body/Row/HeaderCell/Cell) DataTable TreeView CodeBlock Code Timeline TimelineItem BarChart LineChart ChartLegend EmptyState Alert Banner`
 - Navigation: `Tabs(TabList Tab TabPanel) SegmentedControl Breadcrumb Pagination Stepper AppShell Rail RailItem Sidebar Accordion AccordionItem Collapsible`
-- Overlays: `Menu MenuItem MenuSeparator DropdownMenu Popover Tooltip ContextMenu Dialog Drawer CommandMenu ToastProvider/useToast`
+- Overlays: `Menu MenuItem MenuSeparator DropdownMenu Popover HoverCard Tooltip ContextMenu Dialog Drawer CommandMenu ToastProvider/useToast`
 - Forms: `Form FormSection ErrorSummary SettingRow useForm`
 - Utils: `cx useHotkey formatHotkey tokens formatBytes formatDate formatRange paginationRange`
 

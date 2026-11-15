@@ -98,6 +98,7 @@
 }
 .ult-input, .ult-select { display: flex; align-items: center; gap: var(--s-8); height: var(--_h); padding: 0 var(--s-10); min-width: 0; }
 .ult-input[data-size='lg'], .ult-select[data-size='lg'] { --_h: var(--size-control-lg); }
+.ult-input[data-size='sm'] { --_h: var(--size-control-sm); }
 /* 필드 안 아이콘 · 키 박스는 사방 여백을 위아래 여백과 같게 (md: 아이콘 8 · Kbd 6, lg: 12 · 10). 글자만 있을 땐 padding 10 */
 .ult-input, .ult-select { --_icon-inset: calc((var(--_h) - var(--size-icon-sm)) / 2 - var(--border-width-default)); }
 .ult-input:has(> .ult-input__icon) { padding-left: var(--_icon-inset); }

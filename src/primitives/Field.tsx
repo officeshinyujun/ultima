@@ -67,8 +67,8 @@ export function Field({ label, helper, error, required, optional, children, clas
 }
 
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
-  /** md 32 · lg 40 */
-  size?: 'md' | 'lg';
+  /** sm 28 · md 32 · lg 40 */
+  size?: 'sm' | 'md' | 'lg';
   /** 앞 아이콘 (검색 바 등) */
   leadingIcon?: ReactNode;
   /** 뒤 요소 (단위, 버튼 등) */

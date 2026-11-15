@@ -167,3 +167,26 @@ svg.lucide { stroke-width: 1.875; }
 }
 @keyframes docs-savebar-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .docs-savebar { animation: none; } }
+
+/* 7단계 데모 */
+.docs-row { display: flex; align-items: center; gap: var(--s-12); flex-wrap: wrap; }
+.docs-link { color: var(--color-brand-fg); text-decoration: underline; text-underline-offset: 3px; border-radius: var(--radius-xs); }
+.docs-link:focus-visible { outline: var(--border-width-strong) solid var(--color-border-focus); outline-offset: 2px; }
+.docs-dt-name { display: inline-flex; align-items: center; gap: var(--s-8); min-width: 0; }
+.docs-dt-prev { height: 14px; border-radius: var(--radius-xs); background: var(--color-bg-surface-3); }
+.docs-dt-prev[data-on] { background: var(--color-state-selected); box-shadow: inset 3px 0 0 var(--color-brand-fg); }
+.docs-resizable { width: 100%; height: 240px; overflow: hidden; border: var(--border-width-default) solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-bg-surface-1); }
+.docs-pane { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: var(--s-16); }
+.docs-hc-head { display: flex; align-items: center; gap: var(--s-12); }
+.docs-scroll-demo { width: 320px; padding: var(--s-4); border: var(--border-width-default) solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-bg-surface-1); }
+.docs-scroll-row { display: flex; align-items: center; gap: var(--s-8); height: 36px; padding: 0 var(--s-8); }
+/* Knowledge Base 템플릿: 본문 | 미리보기 (Resizable) */
+.docs-kb-shell .ult-app-shell__content { padding: 0; overflow: hidden; }
+.docs-kb-main { padding: var(--s-24); }
+.docs-kb-preview { display: flex; flex-direction: column; gap: var(--s-16); min-height: 100%; padding: var(--s-24); background: var(--color-bg-surface-1); }
+.docs-kb-preview[data-empty] { align-items: center; justify-content: center; }
+.docs-kb-meta { display: grid; grid-template-columns: 56px 1fr; gap: var(--s-8) var(--s-12); margin: 0; font-size: var(--type-b3-size); line-height: var(--type-b3-line); }
+.docs-kb-meta dt { color: var(--color-text-tertiary); }
+.docs-kb-meta dd { margin: 0; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.docs-dt-name { max-width: 100%; }
+.docs-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

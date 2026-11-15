@@ -26,6 +26,7 @@ const ROW3 = ['DATA DISPLAY', 'NAVIGATION', 'OVERLAY', 'FEEDBACK'];
 const ROW4 = ['APP SHELL', 'FILES', 'STATUS', 'COMMAND', 'TEMPLATE · KNOWLEDGE BASE'];
 const ROW5 = ['PICKERS', 'CALENDAR', 'DISCLOSURE', 'PAGINATION & STEPPER', 'DRAWER', 'CHART'];
 const ROW6 = ['SLIDER', 'FORM', 'SETTINGS', 'TEMPLATE · SETTINGS'];
+const ROW7 = ['DATA TABLE', 'TOGGLE & GROUPS', 'INPUTS+', 'LAYOUT & DISPLAY', 'CONTENT'];
 const OUR_VARIANT = /^(Variant|Size|State|Checked|Selected|Color)=/;
 
 // ---------------------------------------------------------------- tokens
@@ -1711,7 +1712,7 @@ function fieldBox(name, st, pad) {
   return f;
 }
 function grow(n) { n.layoutGrow = 1; return n; }
-async function gap(parent, w) { const r = AL('HORIZONTAL', 'Spacer', 0, 0); parent.appendChild(r); r.layoutGrow = 1; return r; }
+async function gap(parent, w) { const r = AL('HORIZONTAL', 'Spacer', 0, 0); r.resize(1, 1); r.counterAxisSizingMode = 'FIXED'; parent.appendChild(r); r.layoutGrow = 1; return r; }
 
 async function buildPickers() {
   const f = await docFrame('PICKERS', 0);
@@ -2401,6 +2402,454 @@ async function buildSettingsTemplate() {
   return f;
 }
 
+
+// ================================================================ 7단계: DATA TABLE · TOGGLE & GROUPS · INPUTS+ · LAYOUT & DISPLAY · CONTENT
+// 스펙: scratchpad step7-spec.md (웹 · egui와 같은 수치)
+let MONO = null;
+async function monoFont() {
+  if (MONO) return MONO;
+  for (const fam of ['JetBrains Mono', 'Roboto Mono', 'IBM Plex Mono', 'Menlo']) {
+    try { await figma.loadFontAsync({ family: fam, style: 'Regular' }); MONO = { family: fam, style: 'Regular' }; return MONO; } catch (e) { /* 다음 */ }
+  }
+  MONO = FB; return MONO;
+}
+async function monoText(str, size, colorVar, name) {
+  const t = figma.createText(); t.fontName = await monoFont(); t.characters = str; t.fontSize = size || 13;
+  t.lineHeight = { value: Math.round((size || 13) * 20 / 13), unit: 'PIXELS' }; fillV(t, colorVar); t.name = name || 'Code'; return t;
+}
+// 빈 여백(남은 폭 채움). 빈 오토레이아웃 프레임은 기본 높이 100이 남으므로 1로 고정
+function spacer(parent) { const r = AL('HORIZONTAL', 'Spacer', 0, 0); r.resize(1, 1); r.counterAxisSizingMode = 'FIXED'; parent.appendChild(r); r.layoutGrow = 1; return r; }
+function fixHW(n, w, h) { n.resize(w, h); n.primaryAxisSizingMode = 'FIXED'; n.counterAxisSizingMode = 'FIXED'; }
+function btn(variant, size, label, lead) {
+  const b = inst('Button', `Variant=${variant}, Size=${size}, State=Default`, { Label: label, 'Leading icon': Boolean(lead), 'Trailing icon': false });
+  return b;
+}
+async function btnIcon(variant, size, label, lead) {
+  const b = btn(variant, size, label, lead);
+  if (lead) await swapIconN(b, 'Leading icon', lead, S(variant === 'Danger' ? 'text/on-danger' : variant === 'Primary' ? 'text/on-action' : 'text/primary'));
+  return b;
+}
+async function iconBtn(variant, size, ic, color) {
+  const b = inst('Icon Button', `Variant=${variant}, Size=${size}, State=Default`);
+  await swapIconN(b, 'Icon', ic, S(color || 'icon/secondary'));
+  return b;
+}
+function check(state) { return inst('Checkbox', `Checked=${state}, State=Default`, { 'Show label': false }); }
+
+// ───────────────────────── DATA TABLE
+async function buildDataTable() {
+  const f = await docFrame('DATA TABLE', 0);
+  const panel = await group(f, 'Data Table', true);
+  const cells = [];
+  const ROWS = [['Onboarding-Guide.pdf', 'kevin@mail.com', '2 days ago'], ['Product-Roadmap.docx', 'antonwe@gmail.com', 'Yesterday'], ['Q3-Metrics.xlsx', 'kevin@mail.com', 'Feb 28'], ['Team-Interviews.mp4', 'mia@mail.com', 'Mar 4']];
+  const COLS = [['', 40], ['Name', 0], ['Added By', 200], ['Modified', 140], ['', 48]];
+  for (const [ci, st] of ['Default', 'Selected', 'Empty'].entries()) {
+    const c = COMP(`State=${st}`, 'VERTICAL', 12, 0);
+    // 툴바 · 일괄 작업 바
+    if (st === 'Selected') {
+      const bar = AL('HORIZONTAL', 'Batch Bar', 8, [0, 8, 0, 12]); bar.counterAxisAlignItems = 'CENTER'; c.appendChild(bar);
+      fillV(bar, S('bg/surface-2')); strokeV(bar, S('border/default')); radius(bar, 'md');
+      bar.appendChild(await T('2개 선택됨', 'Text Font/B4. Body', S('text/primary'), { name: 'Count' }));
+      bar.appendChild(await btnIcon('Secondary', 'sm', '이동', 'folder-input'));
+      bar.appendChild(await btnIcon('Secondary', 'sm', '다운로드', 'download'));
+      bar.appendChild(await btnIcon('Danger', 'sm', '삭제', 'trash'));
+      spacer(bar);
+      bar.appendChild(btn('Ghost', 'sm', '선택 해제'));
+      bar.counterAxisSizingMode = 'FIXED'; bar.resize(bar.width, 40); bar.layoutSizingHorizontal = 'FILL';
+    } else {
+      const tb = AL('HORIZONTAL', 'Toolbar', 8, 0); tb.counterAxisAlignItems = 'CENTER'; c.appendChild(tb);
+      const si = inst('Search Input', 'State=Default'); tb.appendChild(si); si.resize(240, si.height);
+      spacer(tb);
+      tb.appendChild(await btnIcon('Secondary', 'sm', '열', 'columns-3'));
+      tb.layoutSizingHorizontal = 'FILL';
+    }
+    // 표
+    const t = AL('VERTICAL', 'Table', 0, 0); c.appendChild(t); t.clipsContent = true;
+    fillV(t, S('bg/surface-1')); strokeV(t, S('border/subtle')); radius(t, 'lg');
+    const row = async (cellsFn, h, sel, name, last) => {
+      const r = AL('HORIZONTAL', name, 0, 0); r.counterAxisAlignItems = 'CENTER'; t.appendChild(r);
+      if (sel) fillV(r, S('state/selected'));
+      if (!last) hline(r, S('border/subtle'), 'Bottom');
+      for (const [k, [_, w]] of COLS.entries()) {
+        const cell = AL('HORIZONTAL', 'Cell ' + k, 8, [0, k === 0 ? 0 : 16, 0, k === 0 ? 0 : 16]); cell.counterAxisAlignItems = 'CENTER';
+        if (k === 0 || k === 4) cell.primaryAxisAlignItems = 'CENTER';
+        r.appendChild(cell);
+        await cellsFn(cell, k);
+        cell.counterAxisSizingMode = 'FIXED'; cell.resize(w || 100, h);
+        if (w) { cell.primaryAxisSizingMode = 'FIXED'; cell.resize(w, h); } else cell.layoutGrow = 1;
+      }
+      r.layoutSizingHorizontal = 'FILL';
+      return r;
+    };
+    const selRows = st === 'Selected' ? [0, 1] : [];
+    await row(async (cell, k) => {
+      if (k === 0) cell.appendChild(check(st === 'Selected' ? 'Indeterminate' : 'Off'));
+      else if (k === 4) { /* 빈 칸 */ }
+      else {
+        cell.appendChild(await T(COLS[k][0], 'Text Font/C2. Caption', S('text/secondary')));
+        if (k === 1) cell.appendChild(await iconN('arrow-up', S('icon/secondary'), 0.875, 'Sort'));
+      }
+    }, 40, false, 'Header');
+    if (st === 'Empty') {
+      const e = AL('VERTICAL', 'Empty', 8, 32); e.counterAxisAlignItems = 'CENTER'; t.appendChild(e); e.layoutSizingHorizontal = 'FILL';
+      const tile = AL('HORIZONTAL', 'Tile', 0, 0); center(tile); fixBoth(tile, 40, 40); fillV(tile, S('bg/surface-2')); strokeV(tile, S('border/subtle')); radius(tile, 'md');
+      tile.appendChild(await iconN('search-x', S('icon/secondary'), 1.25, 'Icon')); e.appendChild(tile);
+      e.appendChild(await T('결과 없음', 'Text Font/B4. Body', S('text/primary')));
+      e.appendChild(await T('다른 검색어를 입력해 보세요', 'Text Font/C1. Caption', S('text/tertiary')));
+    } else {
+      for (const [i, [n, by, mod]] of ROWS.entries()) {
+        await row(async (cell, k) => {
+          if (k === 0) cell.appendChild(check(selRows.includes(i) ? 'On' : 'Off'));
+          if (k === 1) { cell.appendChild(await iconN('file-text', S('icon/secondary'), 1, 'Icon')); cell.appendChild(await T(n, 'Text Font/B3. Body', S('text/primary'))); }
+          if (k === 2) cell.appendChild(await T(by, 'Text Font/B3. Body', S('text/secondary')));
+          if (k === 3) cell.appendChild(await T(mod, 'Text Font/B3. Body', S('text/secondary')));
+          if (k === 4) cell.appendChild(await iconBtn('Ghost', 'sm', 'ellipsis'));
+        }, 48, selRows.includes(i), 'Row ' + (i + 1), false);
+      }
+    }
+    // 푸터
+    const ft = AL('HORIZONTAL', 'Footer', 8, [0, 16, 0, 16]); ft.counterAxisAlignItems = 'CENTER'; t.appendChild(ft);
+    hline(ft, S('border/subtle'), 'Top');
+    ft.appendChild(await T(st === 'Empty' ? '0 / 0' : '1–4 / 42', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Range' }));
+    spacer(ft);
+    const pg = compOf('Pagination'); if (pg && st !== 'Empty') ft.appendChild(pg.createInstance());
+    ft.counterAxisSizingMode = 'FIXED'; ft.resize(ft.width, 48); ft.layoutSizingHorizontal = 'FILL';
+    fixW(c, 760); t.layoutSizingHorizontal = 'FILL';
+    exposeIcons(c);
+    cells.push({ node: c, row: ci, col: 0 });
+  }
+  const set = combine(cells, panel, 'Data Table'); setOf3['Data Table'] = set;
+  describe(set, '파일 목록 표. 선택 열 40(Checkbox, 헤더 = 전체 선택 · 일부면 indeterminate), 행 메뉴 열 48, 정렬 헤더, 툴바(Search Input 240 + 열 보이기), 선택하면 일괄 작업 바(surface-2 · border/default · 40), 푸터 48(범위 + Pagination), 결과 없음.');
+  await caption(panel, 'State (Default · Selected · Empty)   ·   헤더 40 · 행 48 · 선택 행 state/selected   ·   폭 760 예시 (코드는 100%)');
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Data Table', 'State', 'Table + Checkbox + Search Input + Pagination, state/selected, bg/surface-2 (일괄 작업 바)'],
+  ]);
+  return f;
+}
+
+// ───────────────────────── TOGGLE & GROUPS
+async function toggleNode(name, size, st, ic) {
+  const s = size === 'sm' ? 28 : 32;
+  const c = COMP(name, 'HORIZONTAL', 0, 0); center(c); fixBoth(c, s, s); radius(c, 'md');
+  if (st === 'Hover') fillV(c, S('state/hover'));
+  if (st === 'On') fillV(c, S('state/selected'));
+  c.appendChild(await iconN(ic, S(st === 'Off' || st === 'Disabled' ? 'icon/secondary' : 'icon/primary'), 1, 'Icon'));
+  if (st === 'Disabled') c.setBoundVariable('opacity', F('state/opacity/disabled'));
+  return c;
+}
+async function buildToggles() {
+  const f = await docFrame('TOGGLE & GROUPS', 1);
+  let panel = await group(f, 'Toggle', true);
+  let cells = [];
+  for (const [si, sz] of ['sm', 'md'].entries()) for (const [ti, st] of ['Off', 'Hover', 'On', 'Disabled'].entries()) {
+    cells.push({ node: await toggleNode(`Size=${sz}, State=${st}`, sz, st, 'bold'), row: si, col: ti });
+  }
+  const tset = combine(cells, panel, 'Toggle'); setOf3['Toggle'] = tset;
+  describe(tset, '눌린 상태가 있는 버튼. sm 28 · md 32, 켜짐 = state/selected + icon/primary, aria-pressed. 글자가 있으면 좌우 10 · gap 6.');
+  await caption(panel, 'Size (sm · md) × State (Off · Hover · On · Disabled)');
+
+  panel = await group(f, 'Toggle Group', true);
+  const row = AL('HORIZONTAL', 'Row', 24, 0); row.counterAxisAlignItems = 'CENTER'; panel.appendChild(row);
+  const grp = async (name, icons, on) => {
+    const g = COMP(name, 'HORIZONTAL', 2, 2); g.counterAxisAlignItems = 'CENTER';
+    fillV(g, S('bg/field')); strokeV(g, S('border/default')); radius(g, 'md');
+    for (const [k, ic] of icons.entries()) {
+      const it = AL('HORIZONTAL', 'Item ' + (k + 1), 0, 0); center(it); fixBoth(it, 26, 26); radius(it, 'sm');
+      const sel = on.includes(k); if (sel) fillV(it, S('state/selected'));
+      it.appendChild(await iconN(ic, S(sel ? 'icon/primary' : 'icon/secondary'), 1, 'Icon')); g.appendChild(it);
+    }
+    return g;
+  };
+  const g1 = await grp('Toggle Group · Single', ['text-align-start', 'text-align-center', 'text-align-end'], [0]);
+  g1.description = 'type="single" (radiogroup). 1px border/default, radius/md, 패딩 2, 사이 2, 항목 26 · radius/sm. ← → Home End.';
+  const g2 = await grp('Toggle Group · Multiple', ['bold', 'italic', 'underline'], [0, 2]);
+  g2.description = 'type="multiple". 여러 개 켜짐.';
+  row.appendChild(g1); row.appendChild(g2);
+  await caption(panel, 'Single(정렬) · Multiple(서식)   ·   그룹 높이 32 = 항목 26 + 패딩 2 × 2 + 테두리');
+
+  panel = await group(f, 'Button Group · Split Button', true);
+  const row2 = AL('HORIZONTAL', 'Row', 24, 0); row2.counterAxisAlignItems = 'CENTER'; panel.appendChild(row2);
+  const bg = COMP('Button Group', 'HORIZONTAL', -1, 0); bg.counterAxisAlignItems = 'CENTER';
+  const labels = [['이전', 'chevron-left'], ['오늘', null], ['다음', 'chevron-right']];
+  for (const [k, [l, ic]] of labels.entries()) {
+    const b = await btnIcon('Secondary', 'md', l, ic);
+    bg.appendChild(b);
+    if (k > 0) { b.topLeftRadius = 0; b.bottomLeftRadius = 0; }
+    if (k < labels.length - 1) { b.topRightRadius = 0; b.bottomRightRadius = 0; }
+  }
+  bg.description = 'Secondary 버튼을 붙인 묶음: 바깥 모서리만 radius/md, 맞닿은 테두리는 1px로 겹침(-1).';
+  row2.appendChild(bg);
+  const sp = COMP('Split Button', 'HORIZONTAL', -1, 0); sp.counterAxisAlignItems = 'CENTER';
+  const main = await btnIcon('Secondary', 'md', '업로드', 'upload'); main.topRightRadius = 0; main.bottomRightRadius = 0; sp.appendChild(main);
+  const more = await iconBtn('Secondary', 'md', 'chevron-down', 'icon/secondary'); more.topLeftRadius = 0; more.bottomLeftRadius = 0; sp.appendChild(more);
+  sp.description = '분할 버튼: 기본 행동 + 오른쪽 chevron(정사각) → Dropdown Menu.';
+  row2.appendChild(sp);
+  await caption(panel, 'Button Group: 이전 · 오늘 · 다음   ·   Split Button: 업로드 | ⌄ (메뉴)');
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Toggle', 'Size · State', 'state/hover · selected, icon/secondary → primary, radius/md'],
+    ['Toggle Group', 'single · multiple', 'bg/field, border/default, radius/md · sm'],
+    ['Button Group · Split Button', '—', 'Button Secondary, radius/md (바깥만)'],
+  ]);
+  return f;
+}
+
+// ───────────────────────── INPUTS+
+async function buildInputsPlus() {
+  const f = await docFrame('INPUTS+', 2);
+  let panel = await group(f, 'Input Group · Password Input', true);
+  let cells = [];
+  const addon = async (text) => {
+    const a = AL('HORIZONTAL', 'Addon', 0, [0, 10, 0, 10]); a.counterAxisAlignItems = 'CENTER'; fillV(a, S('bg/surface-1'));
+    a.appendChild(await T(text, 'Text Font/B3. Body', S('text/tertiary'), { name: 'Addon text' }));
+    a.layoutAlign = 'STRETCH';
+    return a;
+  };
+  const btn24 = async (ic, nm) => { const b = AL('HORIZONTAL', nm, 0, 0); center(b); fixBoth(b, 24, 24); radius(b, 'sm'); b.appendChild(await iconN(ic, S('icon/secondary'), 0.875, 'Icon')); return b; };
+  for (const [i, kind] of ['Prefix', 'Suffix', 'Button'].entries()) {
+    const c = COMP(`Addon=${kind}`, 'HORIZONTAL', 0, 0);
+    const fb = fieldBox('Field', 'Default', 0); fb.itemSpacing = 0; fb.clipsContent = true; c.appendChild(fb);
+    if (kind === 'Prefix') { const a = await addon('https://'); fb.appendChild(a); hline(a, S('border/default'), 'Right'); }
+    const v = await T(kind === 'Prefix' ? 'ultima.app/kb' : kind === 'Suffix' ? '50' : 'sk-live-••••••3f9a', 'Text Font/B3. Body', S('text/primary'), { name: 'Value' });
+    const vw = AL('HORIZONTAL', 'Value', 0, [0, 10, 0, 10]); vw.counterAxisAlignItems = 'CENTER'; vw.appendChild(v); fb.appendChild(vw); vw.layoutGrow = 1;
+    if (kind === 'Suffix') { const a = await addon('MB'); fb.appendChild(a); hline(a, S('border/default'), 'Left'); }
+    if (kind === 'Button') { const w = AL('HORIZONTAL', 'Trailing', 0, [0, 4, 0, 0]); w.counterAxisAlignItems = 'CENTER'; w.appendChild(await btn24('copy', 'Copy')); fb.appendChild(w); }
+    fixHW(fb, 280, 32); fb.counterAxisAlignItems = 'CENTER';
+    for (const ch of fb.children) if (ch.name === 'Addon') ch.layoutAlign = 'STRETCH';
+    cells.push({ node: c, row: i, col: 0 });
+  }
+  let set = combine(cells, panel, 'Input Group'); setOf3['Input Group'] = set;
+  describe(set, '필드 안 앞 · 뒤 addon. 글자 addon: 좌우 10, bg/surface-1, B3 text/tertiary, border/default 세로선. 버튼 addon: 24 버튼 사방 4.');
+  cells = [];
+  for (const [i, st] of ['Hidden', 'Visible'].entries()) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 0, 0);
+    const fb = fieldBox('Field', 'Default', [0, 4, 0, 8]); fb.itemSpacing = 8; c.appendChild(fb);
+    fb.appendChild(await iconN('lock', S('icon/secondary'), 1, 'Leading icon'));
+    const v = await T(st === 'Hidden' ? '••••••••••' : 'ultima-2026!', 'Text Font/B3. Body', S('text/primary'), { name: 'Value' }); fb.appendChild(v); v.layoutGrow = 1;
+    fb.appendChild(await btn24(st === 'Hidden' ? 'eye' : 'eye-off', 'Toggle'));
+    fixHW(fb, 280, 32);
+    cells.push({ node: c, row: i, col: 0 });
+  }
+  set = combine(cells, panel, 'Password Input'); setOf3['Password Input'] = set;
+  describe(set, 'Input + 오른쪽 24 버튼 eye / eye-off (사방 4), "비밀번호 보기 · 숨기기". 앞 lock 아이콘은 선택.');
+  await caption(panel, 'Input Group: Addon (Prefix · Suffix · Button)   ·   Password Input: State (Hidden · Visible)');
+
+  panel = await group(f, 'OTP Input', true);
+  cells = [];
+  for (const [i, st] of ['Empty', 'Typing', 'Filled', 'Error'].entries()) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 8, 0); c.counterAxisAlignItems = 'CENTER';
+    const digits = st === 'Empty' ? '' : st === 'Typing' ? '481' : '481902';
+    for (let k = 0; k < 6; k++) {
+      if (k === 3) { const d = await T('–', 'Text Font/S1. Subtitle', S('text/tertiary'), { name: 'Separator' }); const w = AL('HORIZONTAL', 'Sep', 0, [0, 4, 0, 4]); w.appendChild(d); c.appendChild(w); }
+      const cell = AL('HORIZONTAL', 'Cell ' + (k + 1), 0, 0); center(cell); fixBoth(cell, 40, 40); radius(cell, 'md');
+      fillV(cell, S('bg/field'));
+      const focus = st === 'Typing' && k === 3;
+      strokeV(cell, S(st === 'Error' ? 'feedback/danger' : focus ? 'border/focus' : 'border/default'));
+      if (digits[k]) cell.appendChild(await T(digits[k], 'Text Font/S1. Subtitle', S('text/primary'), { name: 'Digit' }));
+      if (focus) { const caret = figma.createRectangle(); caret.name = 'Caret'; caret.resize(1, 20); fillV(caret, S('text/primary')); cell.appendChild(caret); }
+      c.appendChild(cell);
+    }
+    cells.push({ node: c, row: i, col: 0 });
+  }
+  set = combine(cells, panel, 'OTP Input'); setOf3['OTP Input'] = set;
+  describe(set, '인증 코드 6칸 (40×40, 사이 8, 3칸마다 "–"). 칸 bg/field + border/default, 지금 칸 border/focus, 오류 feedback/danger, 글자 S1. 붙여넣기 · Backspace · ← →.');
+  await caption(panel, 'State (Empty · Typing · Filled · Error)');
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Input Group', 'Addon', 'bg/surface-1, text/tertiary, border/default'],
+    ['Password Input', 'State', 'icon/secondary, 24 버튼 사방 4'],
+    ['OTP Input', 'State', 'bg/field, border/default · focus, feedback/danger, S1'],
+  ]);
+  return f;
+}
+
+// ───────────────────────── LAYOUT & DISPLAY
+async function buildLayoutDisplay() {
+  const f = await docFrame('LAYOUT & DISPLAY', 3);
+  let panel = await group(f, 'Resizable', true);
+  let cells = [];
+  for (const [i, st] of ['Default', 'Active'].entries()) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 0, 0); center(c); fixBoth(c, 8, 200);
+    const ln = figma.createRectangle(); ln.name = 'Line'; ln.resize(st === 'Active' ? 2 : 1, 200); fillV(ln, S(st === 'Active' ? 'border/focus' : 'border/subtle')); c.appendChild(ln);
+    cells.push({ node: c, row: 0, col: i });
+  }
+  const hset = combine(cells, panel, 'Resize Handle'); setOf3['Resize Handle'] = hset;
+  describe(hset, '패널 사이 손잡이. 잡는 영역 8, 선 1px border/subtle → hover · 드래그 · 포커스 2px border/focus. 키보드 ← → 2%, Home/End, 더블클릭 = 기본 크기.');
+  const rz = COMP('Resizable', 'HORIZONTAL', 0, 0); rz.clipsContent = true; strokeV(rz, S('border/subtle')); radius(rz, 'lg');
+  const pane = async (label, bgTok, w) => {
+    const p = AL('VERTICAL', label, 0, 0); center(p); fillV(p, S(bgTok));
+    p.appendChild(await T(label, 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Label' }));
+    rz.appendChild(p); p.layoutAlign = 'STRETCH';
+    if (w) { p.primaryAxisSizingMode = 'FIXED'; p.counterAxisSizingMode = 'FIXED'; p.resize(w, 200); } else { p.primaryAxisSizingMode = 'FIXED'; p.resize(p.width, 200); p.layoutGrow = 1; }
+    return p;
+  };
+  await pane('Sidebar · 25%', 'bg/sidebar', 190);
+  const h1 = hset.children.find((x) => x.name === 'State=Default').createInstance(); rz.appendChild(h1);
+  await pane('List · 45%', 'bg/canvas', 0);
+  const h2 = hset.children.find((x) => x.name === 'State=Active').createInstance(); rz.appendChild(h2);
+  await pane('Preview · 30%', 'bg/surface-1', 230);
+  fixHW(rz, 760, 200);
+  rz.description = '가로 3패널 예시 (%, min · max). 세로 방향도 같은 손잡이.';
+  panel.appendChild(rz);
+  await caption(panel, 'Resize Handle: State (Default · Active)   ·   Resizable: 사이드바 | 목록 | 미리보기');
+
+  panel = await group(f, 'Separator · Scroll Area', true);
+  const row = AL('HORIZONTAL', 'Row', 32, 0); row.counterAxisAlignItems = 'MIN'; panel.appendChild(row);
+  cells = [];
+  for (const [i, kind] of ['Horizontal', 'Labeled', 'Vertical'].entries()) {
+    const c = COMP(`Orientation=${kind}`, kind === 'Vertical' ? 'VERTICAL' : 'HORIZONTAL', 12, 0); c.counterAxisAlignItems = 'CENTER';
+    const line = (w, h) => { const r = figma.createRectangle(); r.name = 'Line'; r.resize(w, h); fillV(r, S('border/subtle')); return r; };
+    if (kind === 'Horizontal') c.appendChild(line(240, 1));
+    if (kind === 'Labeled') { const a = line(100, 1); c.appendChild(a); c.appendChild(await T('또는', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Label' })); c.appendChild(line(100, 1)); }
+    if (kind === 'Vertical') c.appendChild(line(1, 40));
+    cells.push({ node: c, row: i, col: 0 });
+  }
+  const sset = combine(cells, panel, 'Separator'); setOf3['Separator'] = sset; row.appendChild(sset);
+  describe(sset, '1px border/subtle. 라벨이 있으면 가운데 C1 text/tertiary, 선과 사이 12.');
+  cells = [];
+  for (const [i, st] of ['Scrolling', 'Hover'].entries()) {
+    const c = figma.createComponent(); if (STAGE) STAGE.appendChild(c);
+    c.name = `State=${st}`; c.resize(240, 180); c.clipsContent = true; fillV(c, S('bg/surface-1')); strokeV(c, S('border/subtle')); radius(c, 'lg');
+    for (let k = 0; k < 6; k++) {
+      const t = await T(['General Knowledge', 'Onboarding', 'Design System', 'Archive', 'Team Interviews', 'Q4 Planning'][k], 'Text Font/B3. Body', S('text/primary'));
+      c.appendChild(t); t.x = 12; t.y = 10 + k * 32;
+    }
+    const th = figma.createRectangle(); th.name = 'Thumb'; const w = st === 'Hover' ? 8 : 6; th.resize(w, 64); th.cornerRadius = w / 2;
+    fillV(th, S(st === 'Hover' ? 'border/strong' : 'border/default')); c.appendChild(th); th.x = 240 - 2 - w; th.y = 24;
+    cells.push({ node: c, row: 0, col: i });
+  }
+  const aset = combine(cells, panel, 'Scroll Area'); setOf3['Scroll Area'] = aset; row.appendChild(aset);
+  describe(aset, '얇은 스크롤바: thumb 6 (hover 8), radius/full, border/default (hover border/strong), track 투명, 스크롤 · hover 중에만.');
+  await caption(panel, 'Separator: Horizontal · Labeled · Vertical   ·   Scroll Area: Scrolling · Hover');
+
+  panel = await group(f, 'Hover Card', true);
+  const hc = COMP('Hover Card', 'VERTICAL', 12, 16);
+  fillV(hc, S('bg/surface-2')); strokeV(hc, S('border/default')); radius(hc, 'lg');
+  if (FX['Shadow/400']) await hc.setEffectStyleIdAsync(FX['Shadow/400'].id);
+  const top = AL('HORIZONTAL', 'Header', 12, 0); top.counterAxisAlignItems = 'CENTER'; hc.appendChild(top);
+  top.appendChild(inst('Avatar', 'Size=lg, Tone=Neutral', { Initials: 'K' }));
+  const nm = AL('VERTICAL', 'Name', 2, 0); top.appendChild(nm);
+  nm.appendChild(await T('Kevin Park', 'Text Font/S2. Subtitle', S('text/primary'), { name: 'Title' }));
+  nm.appendChild(await T('kevin@mail.com', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Subtitle' }));
+  hc.appendChild(await T('Onboarding 외 3개 폴더 편집', 'Text Font/B3. Body', S('text/secondary'), { name: 'Body', w: 248 }));
+  hc.appendChild(await T('2일 전 활동', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Meta' }));
+  fixW(hc, 280);
+  hc.description = '올리고 400ms 뒤 열림, 떠나면 200ms 뒤 닫힘(카드 위면 유지), 키보드 포커스로도 열림. 폭 280, 패딩 16, 떠 있는 패널, 트리거 아래 8.';
+  const ex = AL('VERTICAL', 'Hover Card · 예시', 8, 0); panel.appendChild(ex);
+  const trig = await T('@kevin', 'Text Font/B4. Body', S('brand/fg'), { name: 'Trigger' }); trig.textDecoration = 'UNDERLINE'; ex.appendChild(trig);
+  ex.appendChild(hc);
+  await caption(panel, 'Hover Card: 사용자 미리보기 (Avatar lg + 이름 S2 + 이메일 C1 + 설명 B3 + 활동 C1)');
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Resize Handle · Resizable', 'State', 'border/subtle → border/focus 2px, 잡는 영역 8'],
+    ['Separator · Scroll Area', 'Orientation · State', 'border/subtle, border/default · strong (thumb)'],
+    ['Hover Card', '—', 'bg/surface-2, border/default, Shadow/400, 패딩 16'],
+  ]);
+  return f;
+}
+
+// ───────────────────────── CONTENT
+async function buildContent() {
+  const f = await docFrame('CONTENT', 4);
+  let panel = await group(f, 'Code Block · Code', true);
+  let cells = [];
+  const LINES = ['npm install @ultima/ds', "import '@ultima/ds/styles.css';", "import { Button } from '@ultima/ds';"];
+  for (const [i, ln] of ['Off', 'On'].entries()) {
+    const c = COMP(`Line numbers=${ln}`, 'VERTICAL', 0, 0); c.clipsContent = true;
+    fillV(c, S('bg/surface-1')); strokeV(c, S('border/subtle')); radius(c, 'lg');
+    const hd = AL('HORIZONTAL', 'Header', 0, [0, 4, 0, 12]); hd.counterAxisAlignItems = 'CENTER'; c.appendChild(hd);
+    hd.appendChild(await T('install.sh', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Title' }));
+    spacer(hd);
+    hd.appendChild(await iconBtn('Ghost', 'sm', 'copy'));
+    hline(hd, S('border/subtle'), 'Bottom');
+    hd.counterAxisSizingMode = 'FIXED'; hd.resize(hd.width, 36); hd.layoutSizingHorizontal = 'FILL';
+    const body = AL('VERTICAL', 'Body', 0, [12, 16, 12, 16]); c.appendChild(body);
+    for (const [k, l] of LINES.entries()) {
+      const r = AL('HORIZONTAL', 'Line ' + (k + 1), 16, 0); body.appendChild(r);
+      if (ln === 'On') { const n = await monoText(String(k + 1), 13, S('text/tertiary'), 'Number'); n.textAlignHorizontal = 'RIGHT'; n.resize(24, n.height); n.textAutoResize = 'HEIGHT'; r.appendChild(n); }
+      r.appendChild(await monoText(l, 13, S('text/primary'), 'Code'));
+    }
+    body.layoutSizingHorizontal = 'FILL';
+    fixW(c, 480);
+    exposeIcons(c);
+    cells.push({ node: c, row: i, col: 0 });
+  }
+  let set = combine(cells, panel, 'Code Block'); setOf3['Code Block'] = set;
+  describe(set, '코드 상자. surface-1 + border/subtle, radius/lg. 헤더 36 (파일명 C1 + 복사 → 2초간 check), 본문 패딩 12 16, 고정폭 13/20, 줄 번호 선택.');
+  const code = COMP('Code', 'HORIZONTAL', 0, [1, 4, 1, 4]); fillV(code, S('bg/surface-3')); radius(code, 'xs');
+  code.appendChild(await monoText('useForm()', 12, S('text/primary'), 'Code'));
+  code.description = '인라인 코드: bg/surface-3, radius/xs, 패딩 1 4, 고정폭 0.9em.';
+  panel.appendChild(code);
+  await caption(panel, 'Code Block: Line numbers (Off · On)   ·   Code: 인라인');
+
+  panel = await group(f, 'Timeline', true);
+  cells = [];
+  const TL = { Dot: ['brand/fg', null], Icon: [null, 'upload'], Comment: [null, 'message-square'] };
+  for (const [i, kind] of Object.keys(TL).entries()) {
+    const c = COMP(`Type=${kind}`, 'HORIZONTAL', 12, 0); c.counterAxisAlignItems = 'MIN';
+    const rail = AL('VERTICAL', 'Rail', 4, 0); rail.counterAxisAlignItems = 'CENTER'; c.appendChild(rail);
+    rail.counterAxisSizingMode = 'FIXED'; rail.resize(24, rail.height);
+    if (kind === 'Dot') {
+      const pad = AL('VERTICAL', 'Marker', 0, [6, 0, 0, 0]); rail.appendChild(pad);
+      const d = figma.createEllipse(); d.name = 'Dot'; d.resize(8, 8); fillV(d, S(TL[kind][0])); pad.appendChild(d);
+    } else {
+      const m = AL('HORIZONTAL', 'Marker', 0, 0); center(m); fixBoth(m, 24, 24); radius(m, 'full'); fillV(m, S('bg/surface-3'));
+      m.appendChild(await iconN(TL[kind][1], S('icon/secondary'), 0.875, 'Icon')); rail.appendChild(m);
+    }
+    const ln = figma.createRectangle(); ln.name = 'Connector'; ln.resize(1, 24); fillV(ln, S('border/subtle')); rail.appendChild(ln); ln.layoutGrow = 1;
+    const ct = AL('VERTICAL', 'Content', 8, [0, 0, 16, 0]); c.appendChild(ct); ct.layoutGrow = 1;
+    const hd = AL('HORIZONTAL', 'Header', 4, 0); hd.counterAxisAlignItems = 'CENTER'; ct.appendChild(hd);
+    hd.appendChild(await T(kind === 'Comment' ? 'Mia Han' : 'Kevin Park', 'Text Font/B4. Body', S('text/primary'), { name: 'Actor' }));
+    hd.appendChild(await T(kind === 'Dot' ? '님이 폴더를 만들었어요' : kind === 'Icon' ? '님이 파일 3개를 올렸어요' : '님이 댓글을 남겼어요', 'Text Font/B3. Body', S('text/primary'), { name: 'Title' }));
+    spacer(hd);
+    hd.appendChild(await T(kind === 'Dot' ? '3일 전' : kind === 'Icon' ? '어제' : '2시간 전', 'Text Font/C1. Caption', S('text/tertiary'), { name: 'Time' }));
+    hd.layoutSizingHorizontal = 'FILL';
+    if (kind === 'Comment') {
+      const box = AL('VERTICAL', 'Comment', 0, 12); fillV(box, S('bg/surface-1')); strokeV(box, S('border/subtle')); radius(box, 'lg'); ct.appendChild(box);
+      box.appendChild(await T('온보딩 가이드 3장에 스크린샷 추가했어요. 확인 부탁드려요!', 'Text Font/B3. Body', S('text/primary'), { name: 'Body', w: 400 }));
+      box.layoutSizingHorizontal = 'FILL';
+    }
+    // 가로 오토레이아웃: 폭은 primary 축 고정, 높이는 내용에 맞춤
+    c.primaryAxisSizingMode = 'FIXED'; c.resize(480, c.height); c.counterAxisSizingMode = 'AUTO'; rail.layoutAlign = 'STRETCH';
+    cells.push({ node: c, row: i, col: 0 });
+  }
+  set = combine(cells, panel, 'Timeline Item'); setOf3['Timeline Item'] = set;
+  describe(set, '활동 기록 한 줄. 레일 24: 점 8(tone) 또는 아이콘 원 24(surface-3 + 14), 연결선 1px border/subtle. 제목 B3(행동자 B4) + 시간 C1 text/tertiary, 댓글 상자 surface-1. 항목 사이 16.');
+  await caption(panel, 'Type (Dot · Icon · Comment)   ·   tone: neutral · brand · success · danger (점 색)');
+
+  panel = await group(f, 'Inline Edit', true);
+  cells = [];
+  for (const [i, st] of ['Default', 'Hover', 'Editing'].entries()) {
+    const c = COMP(`State=${st}`, 'HORIZONTAL', 4, 0); c.counterAxisAlignItems = 'CENTER';
+    if (st === 'Editing') {
+      const fb = fieldBox('Field', 'Focus', [0, 10, 0, 10]); c.appendChild(fb);
+      fb.appendChild(await T('Q4 로드맵 (최종)', 'Text Font/B3. Body', S('text/primary'), { name: 'Value' }));
+      const caret = figma.createRectangle(); caret.name = 'Caret'; caret.resize(1, 16); fillV(caret, S('text/primary')); fb.appendChild(caret);
+      fixHW(fb, 200, 28);
+      c.appendChild(await iconBtn('Ghost', 'sm', 'check'));
+      c.appendChild(await iconBtn('Ghost', 'sm', 'x'));
+    } else {
+      const v = AL('HORIZONTAL', 'View', 6, [2, 6, 2, 6]); v.counterAxisAlignItems = 'CENTER'; radius(v, 'sm'); c.appendChild(v);
+      if (st === 'Hover') fillV(v, S('state/hover'));
+      v.appendChild(await T('Q4 로드맵', 'Text Font/B3. Body', S('text/primary'), { name: 'Value' }));
+      if (st === 'Hover') v.appendChild(await iconN('pencil', S('icon/secondary'), 0.875, 'Pencil'));
+    }
+    exposeIcons(c);
+    cells.push({ node: c, row: 0, col: i });
+  }
+  set = combine(cells, panel, 'Inline Edit'); setOf3['Inline Edit'] = set;
+  describe(set, '그 자리에서 이름 바꾸기. 보기: hover면 state/hover + pencil 14. 편집: Input sm 28 + check · x (사이 4). Enter 저장, Esc 취소, 바깥 클릭 저장.');
+  await caption(panel, 'State (Default · Hover · Editing)');
+  const spec = await group(f, 'spec', false);
+  await table(spec, [['Component', 180], ['Properties', 380], ['Tokens', 360]], [
+    ['Code Block · Code', 'Line numbers', 'bg/surface-1 · surface-3, border/subtle, 고정폭 13/20'],
+    ['Timeline Item', 'Type', 'border/subtle, bg/surface-3, brand/fg · feedback/*, text/tertiary'],
+    ['Inline Edit', 'State', 'state/hover, border/focus, Icon Button sm'],
+  ]);
+  return f;
+}
+
 // ---------------------------------------------------------------- cleanup & relocate
 // 이전 실행이 중간에 멈추며 남긴 조각 정리: 페이지 바로 아래에 떨어진 우리 variant 컴포넌트, 임시 프레임
 function cleanupStrays() {
@@ -2495,7 +2944,20 @@ function relocate() {
     row6.push(r.f);
   }
   right = Math.max(right, x);
-  const bottom = row6.length ? bottom6 : row5.length ? bottom5 : row4.length ? bottom4 : row3.length ? bottom3 : bottom2;
+  // 7단계 줄
+  const y7 = bottom6 + ROW_GAP;
+  const row7 = [];
+  let bottom7 = y7;
+  x = X0;
+  for (const name of ROW7) {
+    const r = pick(name); if (!r) continue;
+    if (r.moved) moved.push(name);
+    r.f.x = x; r.f.y = y7; x += r.f.width + GAP;
+    bottom7 = Math.max(bottom7, y7 + r.f.height);
+    row7.push(r.f);
+  }
+  right = Math.max(right, x);
+  const bottom = row7.length ? bottom7 : row6.length ? bottom6 : row5.length ? bottom5 : row4.length ? bottom4 : row3.length ? bottom3 : bottom2;
   // 넓히기만 하고 줄이지는 않는다 (섹션 안 다른 요소가 밖으로 밀려나지 않도록)
   section.resizeWithoutConstraints(Math.max(section.width, right - GAP + X0), Math.max(section.height, bottom + ROW_GAP));
   log.push(`2단계 프레임 ${row2.length}/${ROW2.length}개를 1단계 아래 줄(y=${Math.round(y2)})에 배치`);
@@ -2503,9 +2965,10 @@ function relocate() {
   if (row4.length) log.push(`4단계 프레임 ${row4.length}/${ROW4.length}개를 그 아래 줄(y=${Math.round(y4)})에 배치`);
   if (row5.length) log.push(`5단계 프레임 ${row5.length}/${ROW5.length}개를 그 아래 줄(y=${Math.round(y5)})에 배치`);
   if (row6.length) log.push(`6단계 프레임 ${row6.length}/${ROW6.length}개를 그 아래 줄(y=${Math.round(y6)})에 배치`);
+  if (row7.length) log.push(`7단계 프레임 ${row7.length}/${ROW7.length}개를 그 아래 줄(y=${Math.round(y7)})에 배치`);
   if (moved.length) log.push('섹션 밖에서 옮겨온 프레임: ' + moved.join(', '));
   if (missing.length) log.push('없는 프레임: ' + missing.join(', '));
-  const target = row6.length ? row6 : row5.length ? row5 : row4.length ? row4 : row3.length ? row3 : row2.length ? row2 : [section];
+  const target = row7.length ? row7 : row6.length ? row6 : row5.length ? row5 : row4.length ? row4 : row3.length ? row3 : row2.length ? row2 : [section];
   figma.currentPage.selection = target;
   figma.viewport.scrollAndZoomIntoView(target);
   return row2;
@@ -2643,6 +3106,31 @@ async function build6() {
   relocate();
 }
 
+async function build7() {
+  cleanupStrays();
+  await loadMaps();
+  for (const need of ['Button', 'Icon Button', 'Checkbox', 'Search Input', 'Avatar']) if (!setOf(need)) throw new Error(need + ' 세트가 없습니다. 앞 단계를 먼저 만드세요.');
+  if (!compOf('Pagination')) throw new Error('Pagination이 없습니다. 5단계를 먼저 만드세요.');
+  STAGE = figma.createFrame();
+  STAGE.name = '__ultima_staging'; STAGE.fills = []; STAGE.resize(10, 10);
+  section.appendChild(STAGE); STAGE.x = 63; STAGE.y = 53;
+  const frames = [];
+  const steps = [['DATA TABLE', buildDataTable], ['TOGGLE & GROUPS', buildToggles], ['INPUTS+', buildInputsPlus], ['LAYOUT & DISPLAY', buildLayoutDisplay], ['CONTENT', buildContent]];
+  for (let k = 0; k < steps.length; k++) {
+    currentStep = steps[k][0];
+    figma.notify(`${k + 1}/5 ${currentStep} 만드는 중…`);
+    frames.push(await steps[k][1]());
+    log.push(currentStep + ' 완료');
+  }
+  currentStep = null;
+  STAGE.remove(); STAGE = null;
+  await normalizeIconStrokes(frames);
+  const sets = frames.flatMap((fr) => fr.findAll((n) => n.type === 'COMPONENT_SET'));
+  const singles = frames.flatMap((fr) => fr.findAll((n) => n.type === 'COMPONENT' && n.parent.type !== 'COMPONENT_SET'));
+  log.push(`7단계: 컴포넌트 세트 ${sets.length}개 · variant ${sets.reduce((a, s) => a + s.children.length, 0)}개 + 조합 컴포넌트 ${singles.length}개`);
+  relocate();
+}
+
 // command: 'build' | 'build3' | 'build4' | 'relocate'. 성공하면 log 배열, 실패하면 정리 후 단계 정보를 붙여 throw.
 async function runUltima(command) {
   try {
@@ -2653,6 +3141,7 @@ async function runUltima(command) {
     if (command === 'build4') { await build4(); return log; }
     if (command === 'build5') { await build5(); return log; }
     if (command === 'build6') { await build6(); return log; }
+    if (command === 'build7') { await build7(); return log; }
     await build();
     return log;
   } catch (e) {

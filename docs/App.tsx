@@ -214,6 +214,23 @@ function Intro({ embedded = false }: { embedded?: boolean }) {
 
 const ROADMAP: { stage: string; tone: 'brand' | 'info' | 'neutral' | 'success'; why: string; items: [string, string, string][] }[] = [
   {
+    stage: '7단계 · 완료', tone: 'success',
+    why: '다른 디자인 시스템(shadcn/ui · Mantine · Carbon · Atlassian)에는 있고 Ultima에 없던 것. Figma 일곱째 줄과 같은 수치예요 — 템플릿 › Knowledge Base도 DataTable · Resizable로 바꿨어요.',
+    items: [
+      ['DataTable', '데이터 표시', '행 선택 · 일괄 작업 바 · 검색 · 열 보이기 · 정렬 · 페이지'],
+      ['Toggle · ToggleGroup', '버튼 & 링크', 'aria-pressed, single(radiogroup) · multiple, ← → 이동'],
+      ['ButtonGroup · Split Button', '버튼 & 링크', '바깥 모서리만 radius, 테두리 1px 겹침'],
+      ['InputGroup · PasswordInput', '텍스트 입력', '글자 addon · 안쪽 24 버튼, 보기/숨기기'],
+      ['OtpInput', '텍스트 입력', '40×40 칸, 붙여넣기 · Backspace · onComplete'],
+      ['InlineEdit', '텍스트 입력', '그 자리에서 이름 바꾸기, Enter · Esc · 바깥 클릭'],
+      ['Resizable', '레이아웃 & 텍스트', '%, min · max, 키보드 2%, 더블클릭 초기화'],
+      ['Separator · ScrollArea', '레이아웃 & 텍스트', '글자 구분선 · 얇은 스크롤바(라이브러리 전체)'],
+      ['HoverCard', '메뉴 & 오버레이', '400ms 열림 · 200ms 닫힘, 카드 위면 유지'],
+      ['CodeBlock · Code', '데이터 표시', '복사 → 2초 ✓, 줄 번호'],
+      ['Timeline', '데이터 표시', '점 · 아이콘 레일, 댓글 상자'],
+    ],
+  },
+  {
     stage: '6단계 · 완료', tone: 'success',
     why: '설정 화면을 만드는 데 필요한 부품. Figma 여섯째 줄(SLIDER · FORM · TEMPLATE · SETTINGS)과 같은 수치예요 — 템플릿 › Settings.',
     items: [
@@ -261,13 +278,15 @@ const ROADMAP: { stage: string; tone: 'brand' | 'info' | 'neutral' | 'success'; 
     ],
   },
   {
-    stage: '7단계 · 다음 후보', tone: 'brand',
-    why: '실제 화면(대시보드 · 온보딩 · 알림)을 만들면서 필요해지는 순서로 고르면 돼요.',
+    stage: '8단계 · 다음 후보', tone: 'brand',
+    why: '7단계 조사에서 남은 것. 실제 화면(온보딩 · 데스크톱 앱 · 대시보드)을 만들면서 필요한 순서로 고르면 돼요.',
     items: [
-      ['DataGrid 정렬 · 선택', '데이터 표시', 'Table + 행 체크 · 일괄 작업 바'],
-      ['Charts 확장 (Area · Donut · Sparkline)', '차트', '사용량 카드 · 비율'],
-      ['온보딩 템플릿', '템플릿', 'Stepper · Form · Drawer 조합'],
+      ['Tour · Spotlight', '메뉴 & 오버레이', '첫 사용 안내 — 요소를 비추고 단계 이동'],
+      ['Menubar', '내비게이션', '파일 · 편집 · 보기 — 데스크톱 앱 (Rust egui와 잘 맞음)'],
+      ['Page Header', '레이아웃 & 텍스트', '제목 + 브레드크럼 + 행동 버튼'],
       ['Notification center', '알림', '벨 아이콘 + 목록 Drawer, 읽음 처리'],
+      ['Charts 확장 (Area · Donut · Sparkline)', '차트', '사용량 카드 · 비율'],
+      ['온보딩 템플릿', '템플릿', 'Stepper · Form · OtpInput · Tour 조합'],
     ],
   },
 ];
