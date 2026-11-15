@@ -10,6 +10,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CRATE = path.join(ROOT, 'rust/ultima-egui');
 const NM = path.join(ROOT, 'node_modules');
 
+if (!fs.existsSync(path.join(CRATE, 'Cargo.toml'))) {
+  console.log('rust(egui): ./rust 없음 — 건너뜀 (git clone https://github.com/officeshinyujun/ultima-rust rust)');
+  process.exit(0);
+}
+
 fs.mkdirSync(path.join(CRATE, 'assets/fonts'), { recursive: true });
 fs.mkdirSync(path.join(CRATE, 'src'), { recursive: true });
 for (const w of ['Regular', 'Medium', 'SemiBold']) {

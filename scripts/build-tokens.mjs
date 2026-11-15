@@ -117,8 +117,8 @@ fs.writeFileSync(path.join(ROOT, 'src/tokens/tokens.generated.ts'),
   '// 자동 생성 — npm run tokens\nexport const tokens = ' + JSON.stringify(meta, null, 2) + ' as const;\n');
 
 
-// ---- Rust (rust/ultima-tokens/src/generated.rs) — Dioxus · 네이티브 어디서나 쓰는 상수
-{
+// ---- Rust (rust/ultima-tokens/src/generated.rs) — ultima-rust 저장소를 ./rust에 받아 둔 경우에만
+if (fs.existsSync(path.join(ROOT, 'rust/ultima-tokens/Cargo.toml'))) {
   const primVal = new Map(C['lefa-colors'].filter((v) => !v.alias).map((v) => [v.name, v.value]));
   const resolve = (v) => {
     if (v.alias) {
