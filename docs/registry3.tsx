@@ -225,13 +225,13 @@ export const PAGES3: DocPage[] = [
     importCode: imp('Avatar, AvatarGroup'),
     preview: () => <AvatarGroup><Avatar name="Kevin" /><Avatar name="Anton Weber" /><Avatar name="Mia" /><Avatar name="정민" /><Avatar name="Leo" /></AvatarGroup>,
     examples: [
-      { title: '크기 · 톤', code: `<Avatar size="xs" name="Kevin" />\n<Avatar size="lg" name="Anton Weber" />\n<Avatar name="정민" tone="brand" />`, render: () => <Inline gap={12}>{(['xs', 'sm', 'md', 'lg'] as const).map((s) => <Avatar key={s} size={s} name="Anton Weber" />)}<Avatar name="정민" tone="brand" /><Avatar name="Kevin" tone="neutral" /></Inline> },
+      { title: '크기 · 톤', code: `<Avatar size="xs" name="Kevin" />\n<Avatar size="lg" name="Anton Weber" />\n<Avatar name="정민" tone="brand" />`, render: () => <Inline gap={12}>{(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((s) => <Avatar key={s} size={s} name="Anton Weber" />)}<Avatar name="정민" tone="brand" /><Avatar name="Kevin" tone="neutral" /></Inline> },
       { title: '그룹', description: 'max를 넘으면 +N.', code: `<AvatarGroup max={3}>\n  <Avatar name="Kevin" /> …\n</AvatarGroup>`, render: () => <AvatarGroup max={3}>{['Kevin', 'Anton Weber', 'Mia', '정민', 'Leo'].map((n) => <Avatar key={n} name={n} />)}</AvatarGroup> },
     ],
     props: [
       { name: 'name', type: 'string', description: '필수 — 이니셜 · 톤 · aria-label' },
       { name: 'src', type: 'string', description: '이미지. 실패하면 이니셜' },
-      { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg'", default: "'md'", description: '20 · 24 · 32 · 40' },
+      { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", default: "'md'", description: '20 · 24 · 32 · 40 · 48' },
       { name: 'tone', type: "'neutral' | 'brand' | 'success' | 'info'", description: '없으면 이름으로 자동' },
       { name: 'AvatarGroup.max', type: 'number', default: '3', description: '넘으면 +N' },
     ],

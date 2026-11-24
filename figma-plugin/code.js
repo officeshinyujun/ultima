@@ -832,7 +832,7 @@ async function buildDataDisplay() {
 
   // Avatar
   let panel = await group(f, 'Avatar', true);
-  const SZ = { xs: [20, 'Text Font/C3. Caption'], sm: [24, 'Text Font/C2. Caption'], md: [32, 'Text Font/B4. Body'], lg: [40, 'Text Font/S2. Subtitle'] };
+  const SZ = { xs: [20, 'Text Font/C3. Caption'], sm: [24, 'Text Font/C2. Caption'], md: [32, 'Text Font/B4. Body'], lg: [40, 'Text Font/S2. Subtitle'], xl: [48, 'Text Font/S1. Subtitle'] };
   const TONE = { Neutral: ['bg/surface-3', 'text/secondary'], Brand: ['brand/bg', 'brand/fg'], Success: ['feedback/success-bg', 'feedback/success'], Info: ['feedback/info-bg', 'feedback/info'] };
   let cells = [];
   const tk = Object.keys(TONE), sk = Object.keys(SZ);
@@ -840,7 +840,9 @@ async function buildDataDisplay() {
     const [px, ts] = SZ[sk[si]], [bg, fg] = TONE[tk[ti]];
     const c = COMP(`Size=${sk[si]}, Tone=${tk[ti]}`, 'HORIZONTAL', 0, 0); center(c);
     fillV(c, S(bg)); radius(c, 'full');
-    c.appendChild(await T('A', ts, S(fg), { name: 'Initials' }));
+    const ini = await T('A', ts, S(fg), { name: 'Initials' });
+    ini.leadingTrim = 'CAP_HEIGHT'; // 대문자 높이를 원 가운데에 (웹 text-box: trim-both cap alphabetic)
+    c.appendChild(ini);
     fixBoth(c, px, px);
     cells.push({ node: c, row: ti, col: si });
   }
@@ -857,7 +859,7 @@ async function buildDataDisplay() {
   strokeV(more, S('bg/canvas'), F('border/width/strong'), 'OUTSIDE'); grp.appendChild(more);
   grp.description = '겹친 아바타 + 남은 수. 사이 -8, 바깥 링 2px(bg/canvas).';
   panel.appendChild(grp);
-  await caption(panel, 'Avatar: Size (xs 20 · sm 24 · md 32 · lg 40) × Tone (Neutral · Brand · Success · Info) | Initials(Text)   ·   Avatar Group: 간격 -8, 링 2px');
+  await caption(panel, 'Avatar: Size (xs 20 · sm 24 · md 32 · lg 40 · xl 48) × Tone (Neutral · Brand · Success · Info) | Initials(Text)   ·   Avatar Group: 간격 -8, 링 2px');
 
   // List Item
   panel = await group(f, 'List Item', true);

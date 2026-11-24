@@ -259,6 +259,8 @@
 .ult-avatar[data-tone='success'] { background: var(--color-feedback-success-bg); color: var(--color-feedback-success); }
 .ult-avatar[data-tone='info'] { background: var(--color-feedback-info-bg); color: var(--color-feedback-info); }
 .ult-avatar img { width: 100%; height: 100%; object-fit: cover; }
+/* 이니셜은 대문자 높이(cap~기준선)를 원 가운데에 — 줄 상자로 맞추면 크기별로 0.5px 넘게 뜨거나 가라앉는다 (Figma: Leading trim · Cap height) */
+.ult-avatar > span { text-box: trim-both cap alphabetic; }
 .ult-avatar-group { display: inline-flex; align-items: center; }
 .ult-avatar-group > .ult-avatar { box-shadow: 0 0 0 var(--border-width-strong) var(--color-bg-canvas); }
 .ult-avatar-group > .ult-avatar + .ult-avatar { margin-left: -8px; }
