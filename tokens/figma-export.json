@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2026-11-26T23:19:32.030Z",
+  "exportedAt": "2026-11-28T12:16:29.041Z",
   "collections": {
     "lefa-colors": [
       {
@@ -21,34 +21,16 @@
         "value": "#151515"
       },
       {
-        "name": "black/75",
-        "type": "COLOR",
-        "web": "var(--lefa-black-75)",
-        "value": "#1a1a1a"
-      },
-      {
         "name": "black/70",
         "type": "COLOR",
         "web": "var(--lefa-black-70)",
         "value": "#1f1f1f"
       },
       {
-        "name": "black/65",
-        "type": "COLOR",
-        "web": "var(--lefa-black-65)",
-        "value": "#242424"
-      },
-      {
         "name": "black/60",
         "type": "COLOR",
         "web": "var(--lefa-black-60)",
         "value": "#2a2a2a"
-      },
-      {
-        "name": "black/55",
-        "type": "COLOR",
-        "web": "var(--lefa-black-55)",
-        "value": "#303030"
       },
       {
         "name": "black/50",
@@ -463,6 +445,30 @@
         "type": "COLOR",
         "web": "var(--lefa-shadow-ambient)",
         "value": "#0a0a0a0d"
+      },
+      {
+        "name": "black/75",
+        "type": "COLOR",
+        "web": "var(--lefa-black-75)",
+        "value": "#1a1a1a"
+      },
+      {
+        "name": "black/65",
+        "type": "COLOR",
+        "web": "var(--lefa-black-65)",
+        "value": "#242424"
+      },
+      {
+        "name": "black/55",
+        "type": "COLOR",
+        "web": "var(--lefa-black-55)",
+        "value": "#303030"
+      },
+      {
+        "name": "white/95",
+        "type": "COLOR",
+        "web": "var(--lefa-white-95)",
+        "value": "#f4f4f4"
       }
     ],
     "spacing": [
@@ -1046,12 +1052,8 @@
         "name": "color/bg/canvas",
         "type": "COLOR",
         "web": "var(--color-bg-canvas)",
-        "alias": "Surface Color/surface-white",
-        "aliasCollection": "library",
-        "value": {
-          "type": "VARIABLE_ALIAS",
-          "id": "VariableID:ca5c3157d4450f76f7ca2c3b237d06b9b63bf3eb/399:168"
-        }
+        "alias": "white/95",
+        "aliasCollection": "lefa-colors"
       },
       {
         "name": "color/bg/surface-1",
@@ -1146,7 +1148,7 @@
         "name": "color/text/tertiary",
         "type": "COLOR",
         "web": "var(--color-text-tertiary)",
-        "alias": "black/10",
+        "alias": "black/20",
         "aliasCollection": "lefa-colors"
       },
       {

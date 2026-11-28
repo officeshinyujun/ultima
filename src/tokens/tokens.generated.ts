@@ -17,29 +17,14 @@ export const tokens = {
       "value": "#151515"
     },
     {
-      "name": "black/75",
-      "css": "--lefa-black-75",
-      "value": "#1a1a1a"
-    },
-    {
       "name": "black/70",
       "css": "--lefa-black-70",
       "value": "#1f1f1f"
     },
     {
-      "name": "black/65",
-      "css": "--lefa-black-65",
-      "value": "#242424"
-    },
-    {
       "name": "black/60",
       "css": "--lefa-black-60",
       "value": "#2a2a2a"
-    },
-    {
-      "name": "black/55",
-      "css": "--lefa-black-55",
-      "value": "#303030"
     },
     {
       "name": "black/50",
@@ -385,6 +370,26 @@ export const tokens = {
       "name": "shadow/ambient",
       "css": "--lefa-shadow-ambient",
       "value": "#0a0a0a0d"
+    },
+    {
+      "name": "black/75",
+      "css": "--lefa-black-75",
+      "value": "#1a1a1a"
+    },
+    {
+      "name": "black/65",
+      "css": "--lefa-black-65",
+      "value": "#242424"
+    },
+    {
+      "name": "black/55",
+      "css": "--lefa-black-55",
+      "value": "#303030"
+    },
+    {
+      "name": "white/95",
+      "css": "--lefa-white-95",
+      "value": "#f4f4f4"
     }
   ],
   "semantic": [
@@ -392,7 +397,7 @@ export const tokens = {
       "name": "color/bg/canvas",
       "css": "--color-bg-canvas",
       "dark": "black/100",
-      "light": "Surface Color/surface-white"
+      "light": "white/95"
     },
     {
       "name": "color/bg/surface-1",
@@ -458,7 +463,7 @@ export const tokens = {
       "name": "color/text/tertiary",
       "css": "--color-text-tertiary",
       "dark": "white/20",
-      "light": "black/10"
+      "light": "black/20"
     },
     {
       "name": "color/icon/primary",
