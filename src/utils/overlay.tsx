@@ -1,5 +1,5 @@
 import {
-  useCallback, useEffect, useLayoutEffect, useRef, useState,
+  useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore,
   type MutableRefObject, type ReactNode, type Ref, type RefCallback,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -75,11 +75,12 @@ export function useAnchoredPosition(
 }
 
 // ───────────────────────── 포털 (SSR 안전)
-// 브라우저에서는 첫 렌더부터 바로 그린다. 한 박자 늦게 붙으면 열자마자 포커스 이동 · 위치 계산이 빈 요소를 보게 된다.
+// hydration 중에는 서버와 같게 아무것도 그리지 않고, 그 뒤에 새로 붙는 포털(메뉴 · 대화상자를 여는 순간)은 첫 렌더부터 바로 그린다.
+// 한 박자 늦게 붙으면 열자마자 포커스 이동 · 위치 계산이 빈 요소를 보게 된다.
+const noop = () => () => {};
 export function Portal({ children }: { children: ReactNode }) {
-  const [mounted, setMounted] = useState(() => typeof document !== 'undefined');
-  useEffect(() => setMounted(true), []);
-  return mounted ? createPortal(children, document.body) : null;
+  const client = useSyncExternalStore(noop, () => true, () => false);
+  return client ? createPortal(children, document.body) : null;
 }
 
 // ───────────────────────── 제어 / 비제어 상태
