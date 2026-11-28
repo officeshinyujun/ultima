@@ -390,6 +390,71 @@ export const tokens = {
       "name": "white/95",
       "css": "--lefa-white-95",
       "value": "#f4f4f4"
+    },
+    {
+      "name": "stone/50",
+      "css": "--lefa-stone-50",
+      "value": "#f6f5f3"
+    },
+    {
+      "name": "stone/100",
+      "css": "--lefa-stone-100",
+      "value": "#efede9"
+    },
+    {
+      "name": "stone/150",
+      "css": "--lefa-stone-150",
+      "value": "#eae7e3"
+    },
+    {
+      "name": "stone/200",
+      "css": "--lefa-stone-200",
+      "value": "#e3e0db"
+    },
+    {
+      "name": "stone/300",
+      "css": "--lefa-stone-300",
+      "value": "#dad6d0"
+    },
+    {
+      "name": "stone/400",
+      "css": "--lefa-stone-400",
+      "value": "#cec9c2"
+    },
+    {
+      "name": "stone/500",
+      "css": "--lefa-stone-500",
+      "value": "#c0bbb3"
+    },
+    {
+      "name": "stone/600",
+      "css": "--lefa-stone-600",
+      "value": "#87817a"
+    },
+    {
+      "name": "stone/700",
+      "css": "--lefa-stone-700",
+      "value": "#6f6a63"
+    },
+    {
+      "name": "stone/800",
+      "css": "--lefa-stone-800",
+      "value": "#5b5650"
+    },
+    {
+      "name": "stone/900",
+      "css": "--lefa-stone-900",
+      "value": "#35322e"
+    },
+    {
+      "name": "stone/925",
+      "css": "--lefa-stone-925",
+      "value": "#2a2724"
+    },
+    {
+      "name": "stone/950",
+      "css": "--lefa-stone-950",
+      "value": "#1a1816"
     }
   ],
   "semantic": [
@@ -397,7 +462,7 @@ export const tokens = {
       "name": "color/bg/canvas",
       "css": "--color-bg-canvas",
       "dark": "black/100",
-      "light": "white/95"
+      "light": "stone/50"
     },
     {
       "name": "color/bg/surface-1",
@@ -415,7 +480,7 @@ export const tokens = {
       "name": "color/bg/surface-3",
       "css": "--color-bg-surface-3",
       "dark": "black/70",
-      "light": "white/90"
+      "light": "stone/150"
     },
     {
       "name": "color/bg/overlay",
@@ -427,73 +492,73 @@ export const tokens = {
       "name": "color/border/subtle",
       "css": "--color-border-subtle",
       "dark": "black/65",
-      "light": "white/80"
+      "light": "stone/200"
     },
     {
       "name": "color/border/default",
       "css": "--color-border-default",
       "dark": "black/60",
-      "light": "white/70"
+      "light": "stone/300"
     },
     {
       "name": "color/border/strong",
       "css": "--color-border-strong",
       "dark": "black/20",
-      "light": "white/20"
+      "light": "stone/600"
     },
     {
       "name": "color/border/focus",
       "css": "--color-border-focus",
       "dark": "black/10",
-      "light": "black/20"
+      "light": "stone/700"
     },
     {
       "name": "color/text/primary",
       "css": "--color-text-primary",
       "dark": "white/100",
-      "light": "black/100"
+      "light": "stone/950"
     },
     {
       "name": "color/text/secondary",
       "css": "--color-text-secondary",
       "dark": "white/40",
-      "light": "black/30"
+      "light": "stone/800"
     },
     {
       "name": "color/text/tertiary",
       "css": "--color-text-tertiary",
       "dark": "white/20",
-      "light": "black/20"
+      "light": "stone/700"
     },
     {
       "name": "color/icon/primary",
       "css": "--color-icon-primary",
       "dark": "white/100",
-      "light": "black/100"
+      "light": "stone/950"
     },
     {
       "name": "color/icon/secondary",
       "css": "--color-icon-secondary",
       "dark": "white/40",
-      "light": "black/30"
+      "light": "stone/800"
     },
     {
       "name": "color/state/hover",
       "css": "--color-state-hover",
       "dark": "black/70",
-      "light": "white/80"
+      "light": "stone/200"
     },
     {
       "name": "color/state/selected",
       "css": "--color-state-selected",
       "dark": "black/65",
-      "light": "white/70"
+      "light": "stone/300"
     },
     {
       "name": "color/state/pressed",
       "css": "--color-state-pressed",
       "dark": "black/60",
-      "light": "white/60"
+      "light": "stone/400"
     },
     {
       "name": "color/bg/field",
@@ -511,19 +576,19 @@ export const tokens = {
       "name": "color/action/primary",
       "css": "--color-action-primary",
       "dark": "white/100",
-      "light": "black/100"
+      "light": "stone/950"
     },
     {
       "name": "color/action/primary-hover",
       "css": "--color-action-primary-hover",
       "dark": "white/80",
-      "light": "black/70"
+      "light": "stone/925"
     },
     {
       "name": "color/action/primary-pressed",
       "css": "--color-action-primary-pressed",
       "dark": "white/70",
-      "light": "black/60"
+      "light": "stone/900"
     },
     {
       "name": "color/action/danger",
@@ -553,7 +618,7 @@ export const tokens = {
       "name": "color/control/track-off",
       "css": "--color-control-track-off",
       "dark": "black/20",
-      "light": "white/20"
+      "light": "stone/600"
     },
     {
       "name": "color/brand/fg",
@@ -631,19 +696,19 @@ export const tokens = {
       "name": "color/bg/sidebar",
       "css": "--color-bg-sidebar",
       "dark": "black/80",
-      "light": "white/100"
+      "light": "stone/100"
     },
     {
       "name": "color/state/hover-raised",
       "css": "--color-state-hover-raised",
       "dark": "black/65",
-      "light": "white/80"
+      "light": "stone/200"
     },
     {
       "name": "color/border/hover",
       "css": "--color-border-hover",
       "dark": "black/40",
-      "light": "white/50"
+      "light": "stone/500"
     }
   ],
   "spacing": [
