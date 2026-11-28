@@ -4,7 +4,7 @@ import {
 } from 'react';
 import { cx } from '../utils/cx';
 import { useControllable } from '../utils/overlay';
-import { Input } from '../primitives/Field';
+import { fillAttr, Input } from '../primitives/Field';
 import { useStrings } from '../i18n';
 import { Popover } from './Popover';
 
@@ -96,6 +96,8 @@ export interface ColorPickerProps extends Omit<ButtonHTMLAttributes<HTMLButtonEl
   /** field = 견본 + HEX 칸 · swatch = 정사각 버튼 (aria-label 필수) */
   variant?: 'field' | 'swatch';
   invalid?: boolean;
+  /** false = 배경 없이 테두리만 (모든 상태). 기본 true */
+  filled?: boolean;
 }
 
 /**
@@ -104,7 +106,7 @@ export interface ColorPickerProps extends Omit<ButtonHTMLAttributes<HTMLButtonEl
  * 영역 · 막대는 role="slider" — ← → ↑ ↓ (Shift ×10), Home · End. HEX는 Enter · 바깥 클릭 확정, 잘못되면 되돌림.
  */
 export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(function ColorPicker(
-  { value, defaultValue = '#CA5F28', onChange, alpha = false, swatches, size = 'md', variant = 'field', invalid, disabled, className, ...rest },
+  { value, defaultValue = '#CA5F28', onChange, alpha = false, swatches, size = 'md', variant = 'field', invalid, filled, disabled, className, ...rest },
   ref,
 ) {
   const t = useStrings();
@@ -134,6 +136,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
       className={cx('ult-color-picker', 'ult-color-picker--swatch', className)}
       data-size={size}
       data-invalid={invalid || undefined}
+      data-fill={fillAttr(filled)}
       disabled={disabled}
       {...rest}
     >
@@ -147,6 +150,7 @@ export const ColorPicker = forwardRef<HTMLButtonElement, ColorPickerProps>(funct
       data-size={size}
       data-invalid={invalid || undefined}
       data-disabled={disabled || undefined}
+      data-fill={fillAttr(filled)}
       disabled={disabled}
       {...rest}
     >

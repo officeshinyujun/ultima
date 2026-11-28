@@ -404,7 +404,7 @@ button.ult-file-chip__main { cursor: pointer; }
   transition: border-color var(--motion-duration-fast) var(--motion-easing-standard), background-color var(--motion-duration-fast) var(--motion-easing-standard);
 }
 .ult-tagfield[data-size='lg'] { --_h: var(--size-control-lg); }
-.ult-tagfield:hover { --_border: var(--color-border-strong); background: var(--color-state-hover); }
+.ult-tagfield:hover { --_border: var(--color-border-hover); background: var(--color-state-hover); }
 .ult-tagfield:focus-within { --_border: var(--color-border-focus); background: var(--color-bg-field); }
 .ult-tagfield[data-invalid] { --_border: var(--color-feedback-danger); }
 .ult-tagfield[data-disabled] { opacity: var(--state-opacity-disabled); pointer-events: none; }
@@ -726,7 +726,10 @@ button.ult-pagination__item:hover { background: var(--color-state-hover); }
 .ult-button-group > :is(.ult-button, .ult-icon-button) { position: relative; border-radius: 0; }
 .ult-button-group > :is(.ult-button, .ult-icon-button):first-child { border-top-left-radius: var(--radius-md); border-bottom-left-radius: var(--radius-md); }
 .ult-button-group > :is(.ult-button, .ult-icon-button):last-child { border-top-right-radius: var(--radius-md); border-bottom-right-radius: var(--radius-md); }
-.ult-button-group > * + * { margin-left: calc(var(--border-width-default) * -1); }
+/* 사이 간격: 테두리 있는 Secondary끼리는 맞닿은 테두리를 1px 겹치고, 그 밖(Soft · Ghost · 섞인 묶음)은 1px 띄워 바탕이 구분선
+   (테두리 없는 버튼을 겹치면 한 덩어리가 되고 반투명 색은 겹친 1px이 진해진다). Figma Button Group의 Style과 같음 */
+.ult-button-group > * + * { margin-left: var(--border-width-default); }
+.ult-button-group > [data-variant='secondary'] + [data-variant='secondary'] { margin-left: calc(var(--border-width-default) * -1); }
 .ult-button-group > :is(.ult-button, .ult-icon-button):is(:hover, :focus-visible) { z-index: 1; }
 /* Primary · Danger 묶음은 맞닿은 곳에 얇은 구분선 */
 .ult-button-group > .ult-button:is([data-variant='primary'], [data-variant='danger']) + .ult-button:is([data-variant='primary'], [data-variant='danger']) { margin-left: 0; box-shadow: inset var(--border-width-default) 0 0 color-mix(in srgb, var(--color-bg-canvas) 40%, transparent); }
@@ -767,7 +770,7 @@ button.ult-pagination__item:hover { background: var(--color-state-hover); }
   font-variant-numeric: tabular-nums; caret-color: var(--color-text-primary); outline: none;
   transition: border-color var(--motion-duration-fast) var(--motion-easing-standard);
 }
-.ult-otp__cell:hover:not(:disabled) { border-color: var(--color-border-strong); }
+.ult-otp__cell:hover:not(:disabled) { border-color: var(--color-border-hover); }
 .ult-otp__cell:focus { border-color: var(--color-border-focus); }
 .ult-otp[data-invalid] .ult-otp__cell { border-color: var(--color-feedback-danger); }
 .ult-otp[data-disabled] { opacity: var(--state-opacity-disabled); }
@@ -967,7 +970,7 @@ button.ult-select.ult-color-picker { font: inherit; cursor: pointer; text-align:
   border: var(--border-width-default) solid var(--color-border-default); border-radius: var(--radius-md); background: var(--color-bg-field); cursor: pointer;
 }
 .ult-color-picker--swatch[data-size='sm'] { --_s: var(--size-control-sm); }
-.ult-color-picker--swatch:hover:not(:disabled) { border-color: var(--color-border-strong); background: var(--color-state-hover); }
+.ult-color-picker--swatch:hover:not(:disabled) { border-color: var(--color-border-hover); background: var(--color-state-hover); }
 .ult-color-picker--swatch:focus-visible { outline: var(--border-width-strong) solid var(--color-border-focus); outline-offset: var(--state-focus-offset); }
 .ult-color-picker--swatch:disabled { opacity: var(--state-opacity-disabled); cursor: not-allowed; }
 .ult-color-picker[data-invalid] { --_border: var(--color-feedback-danger); }
@@ -1002,3 +1005,9 @@ button.ult-select.ult-color-picker { font: inherit; cursor: pointer; text-align:
 .ult-color-picker__swatch:focus-visible { outline: var(--border-width-strong) solid var(--color-border-focus); outline-offset: var(--state-focus-offset); }
 @media (prefers-reduced-motion: reduce) { .ult-window, .ult-submenu__panel { animation: none; } }
 
+
+/* ───────────────────────── Fill 끄기 (filled={false} → data-fill="none", Figma: 각 입력의 Fill 속성)
+   기본 · hover · focus · open 어느 상태에서도 배경 없이 테두리만. :is()로 상태 규칙보다 우선한다 */
+:is(.ult-input, .ult-select, .ult-textarea, .ult-tagfield, .ult-color-picker--swatch)[data-fill='none'],
+:is(.ult-input, .ult-select, .ult-textarea, .ult-tagfield, .ult-color-picker--swatch)[data-fill='none']:is(:hover, :focus, :focus-within, [data-open]),
+.ult-otp[data-fill='none'] .ult-otp__cell { background: transparent; }

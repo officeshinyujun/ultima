@@ -107,6 +107,16 @@ function ButtonGroupDemo() {
         <Button variant="secondary">주</Button>
         <Button variant="secondary">월</Button>
       </ButtonGroup>
+      <ButtonGroup aria-label="보기 (Soft)">
+        <Button variant="soft">일</Button>
+        <Button variant="soft">주</Button>
+        <Button variant="soft">월</Button>
+      </ButtonGroup>
+      <ButtonGroup aria-label="보기 (Ghost)">
+        <Button variant="ghost">일</Button>
+        <Button variant="ghost">주</Button>
+        <Button variant="ghost">월</Button>
+      </ButtonGroup>
       <ButtonGroup aria-label="업로드">
         <Button variant="secondary" leadingIcon={<Upload />} onClick={() => toast({ title: '파일 올리기' })}>업로드</Button>
         <DropdownMenu aria-label="업로드 방법" placement="bottom-end"
@@ -278,7 +288,7 @@ export const PAGES7: DocPage[] = [
   },
   {
     id: 'button-group', title: 'ButtonGroup · Split Button', group: '버튼 & 링크', order: 4, figma: 'Button Group · Split Button',
-    description: '버튼을 붙여 한 덩어리로. 바깥 모서리만 radius md, 맞닿은 테두리는 1px로 겹쳐요. 분할 버튼은 [행동] + chevron 버튼(DropdownMenu).',
+    description: '버튼을 붙여 한 덩어리로. 바깥 모서리만 radius md, Secondary끼리는 맞닿은 테두리를 1px 겹치고, Soft · Ghost나 종류가 섞이면 1px 띄워 바탕이 구분선이에요. 분할 버튼은 [행동] + chevron 버튼(DropdownMenu).',
     importCode: imp('ButtonGroup, DropdownMenu'),
     preview: () => <ButtonGroup aria-label="미리보기"><Button variant="secondary">일</Button><Button variant="secondary">주</Button><Button variant="secondary">월</Button></ButtonGroup>,
     examples: [{
@@ -307,6 +317,7 @@ export const PAGES7: DocPage[] = [
       { name: 'leadingIcon', type: 'ReactNode', description: '앞 아이콘 (start 대신)' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: '28 · 32 · 40' },
       { name: 'PasswordInput.lockIcon', type: 'boolean', description: '앞 자물쇠' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {
@@ -322,6 +333,7 @@ export const PAGES7: DocPage[] = [
       { name: 'groupSize', type: 'number', default: '3', description: 'n칸마다 "–" (0이면 없음)' },
       { name: 'numeric', type: 'boolean', default: 'true', description: '숫자만 (inputMode numeric)' },
       { name: 'invalid · disabled', type: 'boolean', description: '오류 테두리 · 비활성' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {
@@ -334,6 +346,7 @@ export const PAGES7: DocPage[] = [
       { name: 'value · defaultValue · onChange', type: 'string', description: 'onChange는 저장할 때만' },
       { name: 'label', type: 'string', description: '무엇의 이름인지 (접근성)' },
       { name: 'placeholder', type: 'ReactNode', default: "'이름 없음'", description: '비었을 때 보기 글자' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 편집 칸 배경 없이 테두리만' },
     ],
   },
   {

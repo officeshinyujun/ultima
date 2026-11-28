@@ -37,6 +37,22 @@
       "command": "build8"
     },
     {
+      "name": "9단계 앱 크롬(Doc Tab · Title Bar · Panel Header · Property Row) 만들기",
+      "command": "build9"
+    },
+    {
+      "name": "입력 Fill 속성 붙이기",
+      "command": "fill"
+    },
+    {
+      "name": "버튼 배경 (Secondary Background · Soft) 붙이기",
+      "command": "button-bg"
+    },
+    {
+      "name": "다루기 쉽게 (글자 속성 · 중첩 노출 · 항목 개수)",
+      "command": "usability"
+    },
+    {
       "name": "아이콘 선 두께 정리",
       "command": "icons"
     },

@@ -254,11 +254,40 @@ export const PAGES4: DocPage[] = [
     description: '검색 입력 + 단축키 표시. hotkey를 주면 그 키로 포커스하고, onHotkey가 있으면 대신 그걸 불러요 (명령 메뉴 열기 등).',
     importCode: imp('SearchInput'),
     preview: () => <div style={{ width: 200 }}><SearchInput hotkey="mod+k" aria-label="검색" /></div>,
-    examples: [{ title: '단축키로 포커스', code: `<SearchInput hotkey="mod+k" aria-label="검색" />`, render: () => <div style={{ width: 280 }}><SearchInput hotkey="mod+shift+f" aria-label="검색" placeholder={`Search… (${formatHotkey('mod+shift+f')})`} /></div> }],
+    examples: [
+      { title: '단축키로 포커스', code: `<SearchInput hotkey="mod+k" aria-label="검색" />`, render: () => <div style={{ width: 280 }}><SearchInput hotkey="mod+shift+f" aria-label="검색" placeholder={`Search… (${formatHotkey('mod+shift+f')})`} /></div> },
+      {
+        title: '크기', description: 'Input과 같아요 — sm 28 · md 32 · lg 40. 돋보기 · Kbd 둘레 여백도 높이에 맞춰 같이 바뀌어요.',
+        code: `<SearchInput size="sm" hotkey="mod+k" />\n<SearchInput hotkey="mod+k" />\n<SearchInput size="lg" hotkey="mod+k" />`,
+        render: () => (
+          <div style={{ width: 280, display: 'grid', gap: 12 }}>
+            <SearchInput size="sm" hotkey="mod+shift+1" aria-label="검색 sm" />
+            <SearchInput hotkey="mod+shift+2" aria-label="검색 md" />
+            <SearchInput size="lg" hotkey="mod+shift+3" aria-label="검색 lg" />
+          </div>
+        ),
+      },
+      { title: '단축키 박스 숨기기', description: '키는 그대로 동작하고 오른쪽 Kbd만 안 보여요.', code: `<SearchInput hotkey="mod+k" showHotkey={false} aria-label="검색" />`, render: () => <div style={{ width: 280 }}><SearchInput hotkey="mod+shift+g" showHotkey={false} aria-label="검색" /></div> },
+      {
+        title: '단축키 박스 배경', description: "'none'이면 테두리 · 글자만, 색 문자열이면 그 색이에요.",
+        code: `<SearchInput hotkey="mod+k" hotkeyBackground="none" />
+<SearchInput hotkey="mod+k" hotkeyBackground="var(--color-bg-surface-3)" />`,
+        render: () => (
+          <div style={{ width: 280, display: 'grid', gap: 12 }}>
+            <SearchInput hotkey="mod+shift+j" hotkeyBackground="none" aria-label="검색" />
+            <SearchInput hotkey="mod+shift+l" hotkeyBackground="var(--color-bg-surface-3)" aria-label="검색" />
+          </div>
+        ),
+      },
+    ],
     props: [
       { name: 'hotkey', type: 'string', description: '"mod+k" — 맥 ⌘, 그 외 Ctrl' },
       { name: 'onHotkey', type: '() => void', description: '포커스 대신 실행' },
-      { name: '…Input', type: 'InputProps', description: 'value, onChange, size …' },
+      { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: '높이 28 · 32 · 40 (Input과 같음)' },
+      { name: 'showHotkey', type: 'boolean', default: 'true', description: '오른쪽 단축키 박스 보이기 (꺼도 단축키는 동작)' },
+      { name: 'hotkeyBackground', type: "'none' | string", default: 'bg/surface-2', description: "단축키 박스 배경 — 'none' 또는 CSS 색" },
+      { name: '…Input', type: 'InputProps', description: 'value, onChange, filled …' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {
@@ -353,6 +382,16 @@ export const PAGES4: DocPage[] = [
     description: '키보드 단축키 표시. formatHotkey("mod+k")로 맥은 ⌘K, 그 외 Ctrl+K로 바꿔 보여줘요.',
     importCode: imp('Kbd, formatHotkey'),
     preview: () => <Inline gap={4}><Kbd>{formatHotkey('mod+k')}</Kbd><Kbd>esc</Kbd></Inline>,
-    examples: [{ title: '기본', code: `<Kbd>{formatHotkey('mod+k')}</Kbd>\n<Kbd>↑</Kbd><Kbd>↓</Kbd>`, render: () => <Inline gap={12}><Kbd>{formatHotkey('mod+k')}</Kbd><Kbd>{formatHotkey('mod+shift+p')}</Kbd><span><Kbd>↑</Kbd><Kbd>↓</Kbd></span><Kbd>esc</Kbd></Inline> }],
+    examples: [
+      { title: '기본', code: `<Kbd>{formatHotkey('mod+k')}</Kbd>\n<Kbd>↑</Kbd><Kbd>↓</Kbd>`, render: () => <Inline gap={12}><Kbd>{formatHotkey('mod+k')}</Kbd><Kbd>{formatHotkey('mod+shift+p')}</Kbd><span><Kbd>↑</Kbd><Kbd>↓</Kbd></span><Kbd>esc</Kbd></Inline> },
+      {
+        title: '배경', description: "background='none'이면 테두리 · 글자만. 앱 전체 기본값은 CSS 변수 --ult-kbd-bg로 바꿔요.",
+        code: `<Kbd background="none">esc</Kbd>\n<Kbd background="var(--color-bg-surface-3)">esc</Kbd>\n\n/* 앱 전체 */\n:root { --ult-kbd-bg: var(--color-bg-surface-3); }`,
+        render: () => <Inline gap={12}><Kbd>esc</Kbd><Kbd background="none">esc</Kbd><Kbd background="var(--color-bg-surface-3)">esc</Kbd></Inline>,
+      },
+    ],
+    props: [
+      { name: 'background', type: "'none' | string", default: 'bg/surface-2', description: "'none' = 배경 없음, 그 밖의 값 = CSS 색" },
+    ],
   },
 ];

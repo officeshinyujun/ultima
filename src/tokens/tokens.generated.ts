@@ -17,14 +17,29 @@ export const tokens = {
       "value": "#151515"
     },
     {
+      "name": "black/75",
+      "css": "--lefa-black-75",
+      "value": "#1a1a1a"
+    },
+    {
       "name": "black/70",
       "css": "--lefa-black-70",
       "value": "#1f1f1f"
     },
     {
+      "name": "black/65",
+      "css": "--lefa-black-65",
+      "value": "#242424"
+    },
+    {
       "name": "black/60",
       "css": "--lefa-black-60",
       "value": "#2a2a2a"
+    },
+    {
+      "name": "black/55",
+      "css": "--lefa-black-55",
+      "value": "#303030"
     },
     {
       "name": "black/50",
@@ -382,13 +397,13 @@ export const tokens = {
     {
       "name": "color/bg/surface-1",
       "css": "--color-bg-surface-1",
-      "dark": "black/90",
+      "dark": "black/80",
       "light": "Surface Color/surface-white"
     },
     {
       "name": "color/bg/surface-2",
       "css": "--color-bg-surface-2",
-      "dark": "black/80",
+      "dark": "black/75",
       "light": "Surface Color/surface-white"
     },
     {
@@ -406,14 +421,14 @@ export const tokens = {
     {
       "name": "color/border/subtle",
       "css": "--color-border-subtle",
-      "dark": "black/70",
+      "dark": "black/65",
       "light": "white/80"
     },
     {
       "name": "color/border/default",
       "css": "--color-border-default",
-      "dark": "black/50",
-      "light": "white/60"
+      "dark": "black/60",
+      "light": "white/70"
     },
     {
       "name": "color/border/strong",
@@ -460,13 +475,13 @@ export const tokens = {
     {
       "name": "color/state/hover",
       "css": "--color-state-hover",
-      "dark": "black/80",
+      "dark": "black/70",
       "light": "white/80"
     },
     {
       "name": "color/state/selected",
       "css": "--color-state-selected",
-      "dark": "black/70",
+      "dark": "black/65",
       "light": "white/70"
     },
     {
@@ -610,14 +625,20 @@ export const tokens = {
     {
       "name": "color/bg/sidebar",
       "css": "--color-bg-sidebar",
-      "dark": "black/90",
+      "dark": "black/80",
       "light": "white/100"
     },
     {
       "name": "color/state/hover-raised",
       "css": "--color-state-hover-raised",
-      "dark": "black/70",
+      "dark": "black/65",
       "light": "white/80"
+    },
+    {
+      "name": "color/border/hover",
+      "css": "--color-border-hover",
+      "dark": "black/40",
+      "light": "white/50"
     }
   ],
   "spacing": [

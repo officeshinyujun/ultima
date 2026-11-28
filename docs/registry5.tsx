@@ -143,6 +143,7 @@ export const PAGES5: DocPage[] = [
       { name: 'value · defaultValue · onChange', type: 'string | null · (value, option) => void', description: '선택' },
       { name: 'placeholder', type: 'string', default: "'선택'", description: '비었을 때 (text/tertiary)' },
       { name: 'size · invalid · disabled', type: "'md' | 'lg' · boolean", description: '필드와 같음' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {
@@ -156,6 +157,7 @@ export const PAGES5: DocPage[] = [
       { name: 'value · defaultValue · onChange', type: '…', description: '선택' },
       { name: 'filter', type: '(option, query) => boolean', description: '거르는 방법 (기본: 포함)' },
       { name: 'emptyText', type: 'ReactNode', default: "'결과 없음'", description: '' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {
@@ -167,6 +169,7 @@ export const PAGES5: DocPage[] = [
     props: [
       { name: 'value · defaultValue · onChange', type: 'string[]', description: '고른 값' },
       { name: 'options · placeholder · size · invalid · disabled', type: '…', description: 'SelectMenu와 같음' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {
@@ -192,6 +195,7 @@ export const PAGES5: DocPage[] = [
       { name: 'mode · value · defaultValue · onChange', type: 'Calendar와 같음', description: '' },
       { name: 'placeholder', type: 'string', default: "'날짜 선택'", description: '' },
       { name: 'min · max · isDateDisabled · size · invalid · disabled', type: '…', description: '' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {
@@ -204,6 +208,7 @@ export const PAGES5: DocPage[] = [
       { name: 'value · defaultValue · onChange', type: 'string[]', description: '' },
       { name: 'transform', type: '(raw) => string | null', description: '다듬기 · 거르기 (null이면 안 넣음)' },
       { name: 'placeholder · size · invalid · disabled', type: '…', description: '' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {
@@ -216,6 +221,7 @@ export const PAGES5: DocPage[] = [
       { name: 'value · defaultValue · onChange', type: 'number', description: '' },
       { name: 'min · max · step', type: 'number', default: '-∞ · ∞ · 1', description: '' },
       { name: 'width', type: 'number | string', default: '120', description: '필드 폭' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {

@@ -68,6 +68,9 @@ export function Field({ label, helper, error, required, optional, children, clas
   );
 }
 
+/** 입력 틀의 `filled` → `data-fill` (끈 때만 붙인다). 다른 입력 컴포넌트도 같이 쓴다 */
+export const fillAttr = (filled: boolean | undefined) => (filled === false ? 'none' : undefined);
+
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
   /** sm 28 · md 32 · lg 40 */
   size?: 'sm' | 'md' | 'lg';
@@ -76,14 +79,16 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   /** 뒤 요소 (단위, 버튼 등) */
   trailing?: ReactNode;
   invalid?: boolean;
+  /** false = 배경 없이 테두리만 (모든 상태). 기본 true */
+  filled?: boolean;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { size = 'md', leadingIcon, trailing, invalid, className, disabled, ...rest },
+  { size = 'md', leadingIcon, trailing, invalid, filled = true, className, disabled, ...rest },
   ref,
 ) {
   return (
-    <div className={cx('ult-input', className)} data-size={size} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
+    <div className={cx('ult-input', className)} data-size={size} data-invalid={invalid || undefined} data-disabled={disabled || undefined} data-fill={fillAttr(filled)}>
       {leadingIcon && <span className="ult-input__icon" aria-hidden>{leadingIcon}</span>}
       <input ref={ref} className="ult-input__control" disabled={disabled} aria-invalid={invalid || undefined} {...rest} />
       {trailing && <span className="ult-input__trailing">{trailing}</span>}
@@ -93,29 +98,33 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   invalid?: boolean;
+  /** false = 배경 없이 테두리만 (모든 상태). 기본 true */
+  filled?: boolean;
 }
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
-  { invalid, className, rows = 4, ...rest },
+  { invalid, filled = true, className, rows = 4, ...rest },
   ref,
 ) {
   return (
-    <textarea ref={ref} rows={rows} className={cx('ult-textarea', className)} data-invalid={invalid || undefined} aria-invalid={invalid || undefined} {...rest} />
+    <textarea ref={ref} rows={rows} className={cx('ult-textarea', className)} data-invalid={invalid || undefined} data-fill={fillAttr(filled)} aria-invalid={invalid || undefined} {...rest} />
   );
 });
 
 export interface NativeSelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
   size?: 'md' | 'lg';
   invalid?: boolean;
+  /** false = 배경 없이 테두리만 (모든 상태). 기본 true */
+  filled?: boolean;
 }
 
 /** 브라우저 기본 select에 Ultima 스타일을 입힌 것 (Figma: Select). 검색 · 다중 선택은 3단계 Combobox에서 */
 export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(function NativeSelect(
-  { size = 'md', invalid, className, children, disabled, ...rest },
+  { size = 'md', invalid, filled = true, className, children, disabled, ...rest },
   ref,
 ) {
   return (
-    <div className={cx('ult-select', className)} data-size={size} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
+    <div className={cx('ult-select', className)} data-size={size} data-invalid={invalid || undefined} data-disabled={disabled || undefined} data-fill={fillAttr(filled)}>
       <select ref={ref} className="ult-select__control" disabled={disabled} aria-invalid={invalid || undefined} {...rest}>
         {children}
       </select>

@@ -3,9 +3,24 @@ import { cx } from '../utils/cx';
 import { useStrings } from '../i18n';
 
 // ───────────────────────── Kbd
+export interface KbdProps extends HTMLAttributes<HTMLElement> {
+  /** 배경. 'none' = 테두리 · 글자만, 색 문자열 = 그 색 (예: 'var(--color-bg-surface-3)'). 기본 bg/surface-2.
+   *  앱 전체는 CSS 변수 --ult-kbd-bg로 바꿀 수 있다 */
+  background?: 'none' | (string & {});
+}
+
 /** 키보드 단축키 표시 (Figma: Kbd). 높이 20, radius/xs */
-export const Kbd = forwardRef<HTMLElement, HTMLAttributes<HTMLElement>>(function Kbd({ className, ...rest }, ref) {
-  return <kbd ref={ref} className={cx('ult-kbd', className)} {...rest} />;
+export const Kbd = forwardRef<HTMLElement, KbdProps>(function Kbd({ background, className, style, ...rest }, ref) {
+  const custom = background && background !== 'none' ? background : undefined;
+  return (
+    <kbd
+      ref={ref}
+      className={cx('ult-kbd', className)}
+      data-bg={background === 'none' ? 'none' : undefined}
+      style={custom ? ({ '--ult-kbd-bg': custom, ...style } as CSSProperties) : style}
+      {...rest}
+    />
+  );
 });
 
 // ───────────────────────── Spinner

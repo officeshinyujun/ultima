@@ -39,7 +39,12 @@ const PAIRS = [
   ['border/focus', 'bg/canvas', 3, '포커스 링'], ['border/focus', 'bg/surface-2', 3, '포커스 링 (떠 있는 면)'],
   ['border/strong', 'bg/field', 3, 'Checkbox · Radio 테두리'], ['control/track-off', 'bg/canvas', 3, 'Switch 꺼진 트랙'], ['control/knob', 'control/track-off', 3, 'Switch 노브'],
   ['text/on-action', 'action/primary', 3, '켜진 Checkbox 체크 · Radio 점'],
-  ['border/default', 'bg/field', 1.5, '입력 테두리 (참고: 장식 수준)'],
+  // 입력 테두리는 장식 수준 (입력칸은 바탕 · 글자 · 포커스로도 구분). 2026-11-27 여러 컨트롤이 모일 때 튀지 않게 1.5 → 1.3
+  ['border/default', 'bg/field', 1.3, '입력 테두리 (참고: 장식 수준)'], ['border/hover', 'bg/field', 1.8, '입력 hover 테두리 (default보다 분명히)'],
+  // 면 · 상태가 서로 보이는지 (장식 수준). 다크 끝은 대비가 눌리니 라이트와 같은 정도(≈1.1)를 기준으로.
+  // 2026-11-28 sidebar 15 · hover 21(1.05)에서는 hover가 안 보여 모든 컨트롤이 테두리로만 구분됐다 → black/75 · 65 · 55 추가
+  ['bg/sidebar', 'bg/canvas', 1.06, '사이드바 · 캔버스 경계'], ['state/hover', 'bg/sidebar', 1.08, '사이드바 행 hover'],
+  ['state/hover-raised', 'bg/surface-2', 1.08, '떠 있는 면 안 hover'], ['state/selected', 'state/hover', 1.04, '선택 · hover 구분'],
 ];
 
 const override = JSON.parse(process.argv[2] || '{}'); // {"dark":{"brand/fg":"#..."}} 로 후보 비교

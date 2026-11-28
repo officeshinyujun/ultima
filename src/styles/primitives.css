@@ -47,7 +47,10 @@
 .ult-button[data-size='sm'] { --_h: var(--size-control-sm); --_px: var(--s-10); --_gap: var(--s-4); font-size: var(--type-button-medium-small-size); line-height: var(--type-button-medium-small-line); }
 .ult-button[data-size='lg'] { --_h: var(--size-control-lg); --_px: var(--s-16); --_gap: var(--s-8); }
 .ult-button[data-variant='primary'] { --_bg: var(--color-action-primary); --_bg-hover: var(--color-action-primary-hover); --_bg-active: var(--color-action-primary-pressed); --_fg: var(--color-text-on-action); }
-.ult-button[data-variant='secondary'] { --_bg: var(--color-bg-surface-2); --_bg-hover: var(--color-bg-surface-3); --_bg-active: var(--color-state-pressed); --_border: var(--color-border-default); }
+/* Secondary: 기본 배경 없음(테두리만). background prop → --ult-button-bg (쉬는 상태에만, hover/pressed는 state 색) */
+.ult-button[data-variant='secondary'] { --_bg: var(--ult-button-bg, transparent); --_border: var(--color-border-default); }
+/* Soft: 테두리 없이 채우기만. background prop → --ult-button-bg (기본 surface-3), hover/pressed = 그 색에 text/primary 6% · 12% (Figma State 레이어와 같음) */
+.ult-button[data-variant='soft'] { --_bg: var(--ult-button-bg, var(--color-bg-surface-3)); --_bg-hover: color-mix(in srgb, var(--_bg), var(--color-text-primary) 6%); --_bg-active: color-mix(in srgb, var(--_bg), var(--color-text-primary) 12%); }
 .ult-button[data-variant='danger'] { --_bg: var(--color-action-danger); --_bg-hover: var(--color-action-danger-hover); --_bg-active: var(--color-action-danger-pressed); --_fg: var(--color-text-on-danger); }
 .ult-button:hover:not(:disabled) { background: var(--_bg-hover); }
 .ult-button:active:not(:disabled) { background: var(--_bg-active); }
@@ -69,9 +72,8 @@
 }
 .ult-icon-button[data-size='sm'] { --_s: var(--size-control-sm); }
 .ult-icon-button[data-size='lg'] { --_s: var(--size-control-lg); border-radius: var(--radius-lg); }
-.ult-icon-button[data-variant='secondary'] { background: var(--color-bg-surface-2); border-color: var(--color-border-default); }
+.ult-icon-button[data-variant='secondary'] { background: var(--ult-button-bg, transparent); border-color: var(--color-border-default); }
 .ult-icon-button:hover:not(:disabled) { background: var(--color-state-hover); color: var(--color-icon-primary); }
-.ult-icon-button[data-variant='secondary']:hover:not(:disabled) { background: var(--color-bg-surface-3); }
 .ult-icon-button[data-selected] { background: var(--color-state-selected); color: var(--color-icon-primary); }
 .ult-icon-button:disabled { opacity: var(--state-opacity-disabled); cursor: not-allowed; }
 .ult-icon-button__icon { display: inline-flex; }
@@ -103,7 +105,7 @@
 .ult-input, .ult-select { --_icon-inset: calc((var(--_h) - var(--size-icon-sm)) / 2 - var(--border-width-default)); }
 .ult-input:has(> .ult-input__icon) { padding-left: var(--_icon-inset); }
 .ult-input:has(> .ult-input__trailing > .ult-kbd) { padding-right: calc((var(--_h) - 20px) / 2 - var(--border-width-default)); }
-.ult-input:hover, .ult-select:hover, .ult-textarea:hover { --_border: var(--color-border-strong); background: var(--color-state-hover); }
+.ult-input:hover, .ult-select:hover, .ult-textarea:hover { --_border: var(--color-border-hover); background: var(--color-state-hover); }
 /* 포커스: 테두리 1px 그대로, 색만 border/focus (2px 밝은 링은 너무 튐) */
 .ult-input:focus-within, .ult-select:focus-within, .ult-textarea:focus { --_border: var(--color-border-focus); background: var(--color-bg-field); }
 .ult-input[data-invalid], .ult-select[data-invalid], .ult-textarea[data-invalid] { --_border: var(--color-feedback-danger); }
@@ -194,7 +196,7 @@
   border-radius: var(--radius-full); background: var(--color-control-track-off);
   transition: background-color var(--motion-duration-base) var(--motion-easing-standard);
 }
-.ult-choice:hover .ult-switch { box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-strong); }
+.ult-choice:hover .ult-switch { box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-hover); }
 .ult-switch__knob { width: 14px; height: 14px; border-radius: 50%; background: var(--color-control-knob); transition: transform var(--motion-duration-base) var(--motion-easing-standard); }
 .ult-choice__input:checked + .ult-switch { background: var(--color-action-primary); }
 .ult-choice:hover .ult-choice__input:checked + .ult-switch { background: var(--color-action-primary-hover); box-shadow: none; }
@@ -231,14 +233,15 @@
 
 .ult-chip {
   display: inline-flex; align-items: center; gap: var(--s-6); height: var(--size-control-sm); padding: 0 var(--s-12);
-  border: var(--border-width-default) solid var(--color-border-default); border-radius: var(--radius-full);
+  border: var(--border-width-default) solid var(--color-border-default); border-radius: var(--radius-sm);
   background: transparent; color: var(--color-text-secondary); cursor: pointer;
   font: inherit; font-size: var(--type-b4-size); line-height: var(--type-b4-line); font-weight: var(--type-b4-weight);
   transition: background-color var(--motion-duration-fast) var(--motion-easing-standard), border-color var(--motion-duration-fast) var(--motion-easing-standard);
 }
 .ult-chip:hover { background: var(--color-state-hover); }
-.ult-chip[data-selected] { background: var(--color-brand-bg); border-color: transparent; color: var(--color-brand-fg); }
-.ult-chip[data-selected]:hover { border-color: var(--color-border-focus); }
+/* 선택은 중립 채움 — brand 주황은 강조에만 (경고 · 위험 색과 헷갈리지 않게) */
+.ult-chip[data-selected] { background: var(--color-state-selected); border-color: transparent; color: var(--color-text-primary); }
+.ult-chip[data-selected]:hover { background: var(--color-state-pressed); }
 .ult-chip:disabled { opacity: var(--state-opacity-disabled); cursor: not-allowed; }
 .ult-chip__icon { display: inline-flex; }
 .ult-chip__icon, .ult-chip__icon svg, svg.ult-chip__icon { width: 12px; height: 12px; }
@@ -288,9 +291,10 @@
 /* ───────────────────────── Kbd · Spinner · Skeleton · Progress (Figma: Kbd · STATUS) */
 .ult-kbd {
   display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px;
-  border: var(--border-width-default) solid var(--color-border-default); border-radius: var(--radius-xs); background: var(--color-bg-surface-2);
+  border: var(--border-width-default) solid var(--color-border-default); border-radius: var(--radius-xs); background: var(--ult-kbd-bg, var(--color-bg-surface-2));
   color: var(--color-text-secondary); font: inherit; font-size: var(--type-c2-size); line-height: 1; font-weight: var(--type-c2-weight); white-space: nowrap;
 }
+.ult-kbd[data-bg='none'] { background: transparent; } /* 테두리 · 글자만 */
 .ult-kbd + .ult-kbd { margin-left: 2px; }
 .ult-spinner { display: inline-flex; flex: none; width: 20px; height: 20px; }
 .ult-spinner[data-size='sm'] { width: 16px; height: 16px; }

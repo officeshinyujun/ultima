@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import {
   Badge, Button, Card, CardMedia, CardText, Checkbox, Chip, Field, Heading, IconButton, Inline, Input, Menu, MenuItem,
-  MenuSeparator, NativeSelect, Radio, Stack, Switch, Tag, Text, Textarea, VStack, HStack,
+  MenuSeparator, NativeSelect, Radio, SearchInput, Stack, Switch, Tag, Text, Textarea, VStack, HStack,
 } from 'ultima-ds';
 import { ColorsPage, ElevationPage, MotionPage, RadiusPage, SpacingPage, TypographyPage } from './foundations';
 import { PAGES3 } from './registry3';
@@ -149,18 +149,29 @@ const PAGES12: DocPage[] = [
     importCode: imp('Button'),
     preview: () => <Button leadingIcon={<Plus />} trailingIcon={<ChevronDown />}>새로 만들기</Button>,
     examples: [
-      { title: '종류', description: 'Primary는 주 행동, Secondary는 보조, Ghost는 툴바처럼 많이 늘어선 곳, Danger는 지우기 같은 되돌리기 어려운 행동.', code: `<Button variant="primary">저장</Button>\n<Button variant="secondary">취소</Button>\n<Button variant="ghost">더 보기</Button>\n<Button variant="danger">삭제</Button>`, render: () => <Inline gap={8} wrap><Button>저장</Button><Button variant="secondary">취소</Button><Button variant="ghost">더 보기</Button><Button variant="danger">삭제</Button></Inline> },
+      { title: '종류', description: 'Primary는 주 행동, Secondary는 보조, Soft는 테두리 없는 보조(색을 정할 수 있음), Ghost는 툴바처럼 많이 늘어선 곳, Danger는 지우기 같은 되돌리기 어려운 행동.', code: `<Button variant="primary">저장</Button>\n<Button variant="secondary">취소</Button>\n<Button variant="soft">보관</Button>\n<Button variant="ghost">더 보기</Button>\n<Button variant="danger">삭제</Button>`, render: () => <Inline gap={8} wrap><Button>저장</Button><Button variant="secondary">취소</Button><Button variant="soft">보관</Button><Button variant="ghost">더 보기</Button><Button variant="danger">삭제</Button></Inline> },
       { title: '앞뒤 아이콘', description: 'Figma의 Leading · Trailing icon과 같아요. 아이콘은 lucide-react를 그대로 넘기면 16px로 맞춰져요.', code: `<Button leadingIcon={<Plus />} trailingIcon={<ChevronDown />}>\n  새로 만들기\n</Button>`, render: () => <Inline gap={8} wrap><Button leadingIcon={<Plus />} trailingIcon={<ChevronDown />}>새로 만들기</Button><Button variant="secondary" leadingIcon={<Upload />}>업로드</Button><Button variant="ghost" trailingIcon={<ChevronDown />}>정렬</Button><Button variant="danger" leadingIcon={<Trash2 />}>삭제</Button></Inline> },
       { title: '크기', code: `<Button size="sm">sm 28</Button>\n<Button size="md">md 32</Button>\n<Button size="lg">lg 40</Button>`, render: () => <Inline gap={8} align="center"><Button size="sm">sm 28</Button><Button size="md">md 32</Button><Button size="lg">lg 40</Button></Inline> },
       { title: '처리 중 · 비활성', code: `<Button loading>저장 중</Button>\n<Button disabled>비활성</Button>`, render: () => <Inline gap={8}><Button loading>저장 중</Button><Button variant="secondary" disabled>비활성</Button></Inline> },
+      {
+        title: 'Secondary 배경', description: 'Secondary는 기본으로 배경 없이 테두리만 있어요. background로 쉬는 상태의 색을 정하면 hover · pressed는 그대로 state 색이에요 (Figma: Background). 앱 전체는 CSS 변수 --ult-button-bg (Soft에도 적용).',
+        code: `<Button variant="secondary">기본</Button>\n<Button variant="secondary" background="var(--color-bg-surface-2)">surface-2</Button>\n<Button variant="secondary" background="var(--color-brand-tint)">brand-tint</Button>`,
+        render: () => <Inline gap={8} wrap><Button variant="secondary">기본</Button><Button variant="secondary" background="var(--color-bg-surface-2)">surface-2</Button><Button variant="secondary" background="var(--color-brand-tint)">brand-tint</Button></Inline>,
+      },
+      {
+        title: 'Soft (채우기만)', description: '테두리 없이 채우기만 있는 버튼이에요. 기본은 bg/surface-3, background로 색을 바꾸면 hover · pressed는 그 색에 글자색을 6% · 12% 섞어요 (Figma: Variant=Soft, Background 레이어 채우기).',
+        code: `<Button variant="soft">기본</Button>\n<Button variant="soft" background="var(--color-brand-bg)">brand-bg</Button>\n<Button variant="soft" background="var(--color-feedback-success-bg)">success-bg</Button>`,
+        render: () => <Inline gap={8} wrap><Button variant="soft" leadingIcon={<Plus />}>기본</Button><Button variant="soft" background="var(--color-brand-bg)">brand-bg</Button><Button variant="soft" background="var(--color-feedback-success-bg)">success-bg</Button></Inline>,
+      },
     ],
     props: [
-      { name: 'variant', type: "'primary' | 'secondary' | 'ghost' | 'danger'", default: "'primary'", description: 'Figma Variant' },
+      { name: 'variant', type: "'primary' | 'secondary' | 'soft' | 'ghost' | 'danger'", default: "'primary'", description: 'Figma Variant' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: '높이 28 · 32 · 40' },
       { name: 'leadingIcon', type: 'ReactNode', description: '라벨 앞 아이콘' },
       { name: 'trailingIcon', type: 'ReactNode', description: '라벨 뒤 아이콘' },
       { name: 'loading', type: 'boolean', description: '스피너 표시 + 클릭 막음 (aria-busy)' },
       { name: 'fullWidth', type: 'boolean', description: '부모 폭 채우기' },
+      { name: 'background', type: 'string', default: '—', description: 'CSS 색 — Secondary: 쉬는 상태 배경 (기본 없음), Soft: 채우기 색 (기본 bg/surface-3)' },
       { name: '…button', type: 'ButtonHTMLAttributes', description: 'onClick, disabled, type 등' },
     ],
   },
@@ -170,7 +181,7 @@ const PAGES12: DocPage[] = [
     importCode: imp('IconButton'),
     preview: () => <Inline gap={4}><IconButton icon={<Plus />} aria-label="추가" /><IconButton icon={<Settings />} aria-label="설정" selected /><IconButton icon={<Search />} aria-label="검색" variant="secondary" /></Inline>,
     examples: [
-      { title: '종류 · 선택', code: `<IconButton icon={<Plus />} aria-label="추가" />\n<IconButton icon={<Settings />} aria-label="설정" selected />\n<IconButton variant="secondary" icon={<Search />} aria-label="검색" />`, render: () => <Inline gap={8}><IconButton icon={<Plus />} aria-label="추가" /><IconButton icon={<Settings />} aria-label="설정" selected /><IconButton variant="secondary" icon={<Search />} aria-label="검색" /></Inline> },
+      { title: '종류 · 선택', code: `<IconButton icon={<Plus />} aria-label="추가" />\n<IconButton icon={<Settings />} aria-label="설정" selected />\n<IconButton variant="secondary" icon={<Search />} aria-label="검색" />\n<IconButton variant="secondary" background="var(--color-bg-surface-2)" … />`, render: () => <Inline gap={8}><IconButton icon={<Plus />} aria-label="추가" /><IconButton icon={<Settings />} aria-label="설정" selected /><IconButton variant="secondary" icon={<Search />} aria-label="검색" /><IconButton variant="secondary" background="var(--color-bg-surface-2)" icon={<Search />} aria-label="검색" /></Inline> },
       { title: '크기', description: 'lg는 아이콘 레일용 — radius/lg + 20px 아이콘.', code: `<IconButton size="sm" … />\n<IconButton size="md" … />\n<IconButton size="lg" … />`, render: () => <Inline gap={8}><IconButton size="sm" icon={<Folder />} aria-label="폴더" /><IconButton size="md" icon={<Folder />} aria-label="폴더" /><IconButton size="lg" icon={<Folder />} aria-label="폴더" selected /></Inline> },
     ],
     props: [
@@ -179,6 +190,7 @@ const PAGES12: DocPage[] = [
       { name: 'variant', type: "'ghost' | 'secondary'", default: "'ghost'", description: 'Figma Variant' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: '28 · 32 · 40' },
       { name: 'selected', type: 'boolean', description: '선택 상태 — 넘기면 aria-pressed로 노출' },
+      { name: 'background', type: 'string', default: '없음', description: 'Secondary 배경 (CSS 색) — 기본은 테두리만' },
     ],
   },
 
@@ -192,6 +204,17 @@ const PAGES12: DocPage[] = [
       { title: '라벨 · 도움말', code: `<Field label="폴더 이름" helper="나중에 바꿀 수 있어요">\n  <Input placeholder="예: Onboarding" />\n</Field>`, render: () => <div style={{ width: 280 }}><Field label="폴더 이름" helper="나중에 바꿀 수 있어요"><Input placeholder="예: Onboarding" /></Field></div> },
       { title: '오류', description: 'error를 주면 테두리 · 메시지가 danger 색이 되고 메시지는 role="alert"로 읽혀요.', code: `<Field label="이메일" error="올바른 이메일 형식이 아니에요">\n  <Input defaultValue="kevin@mail" />\n</Field>`, render: () => <div style={{ width: 280 }}><Field label="이메일" error="올바른 이메일 형식이 아니에요"><Input defaultValue="kevin@mail" /></Field></div> },
       { title: '검색 · 크기', code: `<Input leadingIcon={<Search />} placeholder="Search…" />\n<Input size="lg" placeholder="lg 40" />`, render: () => <Stack gap={8} style={{ width: 280 }}><Input leadingIcon={<Search />} placeholder="Search…" /><Input size="lg" placeholder="lg 40" /><Input disabled placeholder="비활성" /></Stack> },
+      {
+        title: '배경 없음 (filled={false})', description: '배경을 빼고 테두리만 남겨요 (hover · focus에도 배경 없음). 패널 · 인스펙터처럼 바탕색이 있는 곳에서 덜 무겁게 쓸 때. 모든 입력 컴포넌트(Textarea · Select · SearchInput · NumberStepper · DragValue …)가 같은 prop을 받아요.',
+        code: `<Input filled={false} placeholder="이름" />\n<SearchInput filled={false} hotkey="mod+k" hotkeyBackground="none" />\n<NativeSelect filled={false}>…</NativeSelect>`,
+        render: () => (
+          <Stack gap={8} style={{ width: 280, padding: 16, borderRadius: 'var(--radius-lg)', background: 'var(--color-bg-sidebar)' }}>
+            <Input filled={false} placeholder="이름" />
+            <SearchInput filled={false} hotkey="mod+shift+u" hotkeyBackground="none" aria-label="검색" />
+            <NativeSelect filled={false} aria-label="정렬" defaultValue="name"><option value="name">이름순</option><option value="date">최근 수정순</option></NativeSelect>
+          </Stack>
+        ),
+      },
       { title: '바깥에서 포커스 주기 (ref · id)', description: 'Input · Textarea · SearchInput · NumberStepper · Combobox · DragValue는 ref와 id를 실제 <input>에 넘겨요. 단축키 · "찾기" 버튼에서 바로 포커스를 줄 수 있어요.', code: `const find = useRef<HTMLInputElement>(null);\n\n<Input id="replace-find" ref={find} />\n<Button onClick={() => find.current?.focus()}>입력칸으로</Button>\n// 또는 document.getElementById('replace-find')?.focus()`, render: () => <FocusInputDemo /> },
     ],
     props: [
@@ -200,6 +223,7 @@ const PAGES12: DocPage[] = [
       { name: 'leadingIcon', type: 'ReactNode', description: '앞 아이콘' },
       { name: 'trailing', type: 'ReactNode', description: '뒤 요소 (단위 · 버튼)' },
       { name: 'invalid', type: 'boolean', description: 'Field 밖에서 직접 오류 표시할 때' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {
@@ -213,6 +237,7 @@ const PAGES12: DocPage[] = [
     props: [
       { name: 'rows', type: 'number', default: '4', description: '처음 줄 수' },
       { name: 'invalid', type: 'boolean', description: '오류 테두리' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
 
@@ -245,11 +270,12 @@ const PAGES12: DocPage[] = [
       { name: 'size', type: "'md' | 'lg'", default: "'md'", description: '높이 32 · 40' },
       { name: 'invalid', type: 'boolean', description: '오류 테두리' },
       { name: '…select', type: 'SelectHTMLAttributes', description: 'value, defaultValue, onChange, disabled' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {
     id: 'chip', title: 'Chip', group: '선택 컨트롤', order: 3, figma: 'Chip',
-    description: '필터처럼 켜고 끄는 칩. 선택되면 brand 색과 체크가 붙고 aria-pressed로 상태를 알려요.',
+    description: '필터처럼 켜고 끄는 칩. 선택되면 중립 채움(state/selected)과 체크가 붙고 aria-pressed로 상태를 알려요.',
     importCode: imp('Chip'),
     preview: () => <Inline gap={6}><Chip selected>문서</Chip><Chip>PDF</Chip></Inline>,
     examples: [{ title: '필터', code: `const [on, setOn] = useState(['문서'])\n<Chip selected={on.includes('문서')} onClick={…}>문서</Chip>`, render: () => <ChipsDemo /> }],

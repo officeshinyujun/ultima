@@ -16,6 +16,6 @@ export type { AvatarProps, AvatarGroupProps, AvatarSize, AvatarTone } from './Av
 export { SegmentedControl } from './SegmentedControl';
 export type { SegmentedControlProps, SegmentOption } from './SegmentedControl';
 export { Kbd, Spinner, Skeleton, Progress } from './Status';
-export type { SpinnerProps, SkeletonProps, ProgressProps } from './Status';
+export type { KbdProps, SpinnerProps, SkeletonProps, ProgressProps } from './Status';
 export { FileIcon, fileKind, formatBytes } from './FileIcon';
 export type { FileIconProps, FileKind } from './FileIcon';

@@ -56,7 +56,7 @@ export interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: ReactNode;
 }
 
-/** 필터 · 선택 칩. 선택되면 brand 색 + 체크 */
+/** 필터 · 선택 칩. 선택되면 중립 채움(state/selected) + 체크 */
 export const Chip = forwardRef<HTMLButtonElement, ChipProps>(function Chip(
   { selected = false, icon, className, children, type = 'button', ...rest },
   ref,

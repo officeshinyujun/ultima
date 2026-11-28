@@ -206,6 +206,7 @@ export const PAGES8: DocPage[] = [
       { name: 'size', type: "'sm' | 'md'", default: "'md'", description: '28 · 32' },
       { name: 'width', type: 'number | string', default: '96', description: '칸 폭' },
       { name: 'id · ref · aria-*', type: '', description: '실제 <input role="spinbutton">으로 가요' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {
@@ -277,6 +278,7 @@ export const PAGES8: DocPage[] = [
       { name: 'variant', type: "'field' | 'swatch'", default: "'field'", description: 'swatch는 aria-label 필수' },
       { name: 'size', type: "'sm' | 'md'", default: "'md'", description: '28 · 32' },
       { name: 'id · ref · aria-*', type: '', description: '트리거 <button>으로 가요 (Field 라벨이 붙음)' },
+      { name: 'filled', type: 'boolean', default: 'true', description: 'false = 배경 없이 테두리만 (hover · focus · 열림에도)' },
     ],
   },
   {

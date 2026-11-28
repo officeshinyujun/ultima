@@ -16,6 +16,8 @@ export interface InlineEditProps {
   /** 비었을 때 보기 글자 */
   placeholder?: ReactNode;
   disabled?: boolean;
+  /** false = 편집 칸 배경 없이 테두리만. 기본 true */
+  filled?: boolean;
   className?: string;
 }
 
@@ -23,7 +25,7 @@ export interface InlineEditProps {
  * 그 자리에서 이름 바꾸기 (Figma: Inline Edit). 보기 = 글자(크기 상속) + hover 시 state/hover · pencil 14,
  * 편집 = Input sm(28) + ✓ · ✕ (사이 4). Enter 저장, Esc 취소, 바깥 클릭 = 저장, 빈 값이면 원래 값.
  */
-export function InlineEdit({ value, defaultValue = '', onChange, label, placeholder: placeholderProp, disabled, className }: InlineEditProps) {
+export function InlineEdit({ value, defaultValue = '', onChange, label, placeholder: placeholderProp, disabled, filled, className }: InlineEditProps) {
   const t = useStrings();
   const placeholder = placeholderProp ?? t.untitled;
   const [cur, setCur] = useControllable(value, defaultValue, onChange);
@@ -54,7 +56,7 @@ export function InlineEdit({ value, defaultValue = '', onChange, label, placehol
     return (
       <div ref={form} className={cx('ult-inline-edit', 'ult-inline-edit__form', className)}
         onBlur={(e) => { if (!form.current?.contains(e.relatedTarget as Node)) finish(true, false); }}>
-        <Input ref={input} size="sm" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} aria-label={t.edit(label)} />
+        <Input ref={input} size="sm" filled={filled} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} aria-label={t.edit(label)} />
         <IconButton size="sm" icon={<Check />} aria-label={t.save} onMouseDown={(e) => e.preventDefault()} onClick={() => finish(true)} />
         <IconButton size="sm" icon={<X />} aria-label={t.cancel} onMouseDown={(e) => e.preventDefault()} onClick={() => finish(false)} />
       </div>

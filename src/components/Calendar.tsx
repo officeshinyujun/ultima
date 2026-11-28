@@ -3,6 +3,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cx } from '../utils/cx';
 import { Portal, useAnchoredPosition, useControllable } from '../utils/overlay';
 import { IconButton } from '../primitives/Button';
+import { fillAttr } from '../primitives/Field';
 import { useStrings } from '../i18n';
 
 // ───────────────────────── 날짜 계산 (라이브러리 없이, 로컬 날짜만)
@@ -195,6 +196,8 @@ export function Calendar(props: CalendarProps) {
 interface DatePickerBase {
   size?: 'md' | 'lg';
   invalid?: boolean;
+  /** false = 배경 없이 테두리만 (모든 상태). 기본 true */
+  filled?: boolean;
   disabled?: boolean;
   placeholder?: string;
   min?: Date;
@@ -225,7 +228,7 @@ export type DatePickerProps = DatePickerSingleProps | DatePickerRangeProps;
  * 하루를 고르면(range는 끝까지 고르면) 닫히고 트리거로 포커스가 돌아온다. Esc · 바깥 클릭으로 닫힘.
  */
 export function DatePicker(props: DatePickerProps) {
-  const { size = 'md', invalid, disabled, placeholder: placeholderProp, min, max, isDateDisabled, today, id, className } = props;
+  const { size = 'md', invalid, filled, disabled, placeholder: placeholderProp, min, max, isDateDisabled, today, id, className } = props;
   const isRange = props.mode === 'range';
   const t = useStrings();
   const placeholder = placeholderProp ?? (isRange ? t.pickRange : t.pickDate);
@@ -264,7 +267,7 @@ export function DatePicker(props: DatePickerProps) {
 
   return (
     <div ref={anchor} className={cx('ult-input', 'ult-datepicker', className)} data-size={size} data-open={open || undefined}
-      data-invalid={invalid || undefined} data-disabled={disabled || undefined}
+      data-invalid={invalid || undefined} data-disabled={disabled || undefined} data-fill={fillAttr(filled)}
       onMouseDown={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).closest('.ult-input__icon')) { e.preventDefault(); btn.current?.focus(); if (!disabled) setOpen(!open); } }}>
       <span className="ult-input__icon" aria-hidden><CalendarDays /></span>
       <button

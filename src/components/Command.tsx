@@ -6,7 +6,7 @@ import { Search } from 'lucide-react';
 import { cx } from '../utils/cx';
 import { Portal, childRef, mergeRefs } from '../utils/overlay';
 import { Input, type InputProps } from '../primitives/Field';
-import { Kbd } from '../primitives/Status';
+import { Kbd, type KbdProps } from '../primitives/Status';
 import { formatHotkey, useHotkey } from '../hooks/useHotkey';
 import { Menu } from './Menu';
 import { useStrings } from '../i18n';
@@ -16,11 +16,15 @@ export interface SearchInputProps extends Omit<InputProps, 'leadingIcon' | 'trai
   /** 이 단축키를 누르면 포커스 (예: "mod+k"). onHotkey가 있으면 그걸 대신 부른다 */
   hotkey?: string;
   onHotkey?: () => void;
+  /** 오른쪽 단축키 박스(Kbd)를 보일지 (기본 true). false여도 단축키는 그대로 동작 */
+  showHotkey?: boolean;
+  /** 단축키 박스 배경 — Kbd의 background와 같음 ('none' = 배경 없이, 색 문자열 = 그 색) */
+  hotkeyBackground?: KbdProps['background'];
 }
 
-/** 검색 입력 + 단축키 표시 (Figma: Search Input) */
+/** 검색 입력 + 단축키 표시 (Figma: Search Input · Shortcut / Kbd Background) */
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
-  { hotkey, onHotkey, placeholder, ...rest },
+  { hotkey, onHotkey, showHotkey = true, hotkeyBackground, placeholder, ...rest },
   ref,
 ) {
   const t = useStrings();
@@ -31,7 +35,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
       ref={mergeRefs(local, ref)}
       type="search"
       leadingIcon={<Search />}
-      trailing={hotkey ? <Kbd>{formatHotkey(hotkey)}</Kbd> : undefined}
+      trailing={hotkey && showHotkey ? <Kbd background={hotkeyBackground}>{formatHotkey(hotkey)}</Kbd> : undefined}
       placeholder={placeholder ?? t.searchPlaceholder}
       {...rest}
     />

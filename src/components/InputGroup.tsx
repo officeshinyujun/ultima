@@ -3,6 +3,7 @@ import {
 } from 'react';
 import { Eye, EyeOff, Lock } from 'lucide-react';
 import { cx } from '../utils/cx';
+import { fillAttr } from '../primitives/Field';
 import { useControllable } from '../utils/overlay';
 import { useStrings } from '../i18n';
 
@@ -19,6 +20,8 @@ export interface InputGroupProps extends Omit<InputHTMLAttributes<HTMLInputEleme
   /** 필드 안 오른쪽 버튼 — <InputGroupButton> */
   action?: ReactNode;
   invalid?: boolean;
+  /** false = 배경 없이 테두리만 (모든 상태). 기본 true */
+  filled?: boolean;
 }
 
 /**
@@ -26,7 +29,7 @@ export interface InputGroupProps extends Omit<InputHTMLAttributes<HTMLInputEleme
  * 필드와 1px border/default 세로선으로 구분. 버튼 addon = 안쪽 24 버튼, 사방 4.
  */
 export const InputGroup = forwardRef<HTMLInputElement, InputGroupProps>(function InputGroup(
-  { size = 'md', start, end, leadingIcon, action, invalid, disabled, className, ...rest },
+  { size = 'md', start, end, leadingIcon, action, invalid, filled, disabled, className, ...rest },
   ref,
 ) {
   return (
@@ -35,6 +38,7 @@ export const InputGroup = forwardRef<HTMLInputElement, InputGroupProps>(function
       data-size={size}
       data-invalid={invalid || undefined}
       data-disabled={disabled || undefined}
+      data-fill={fillAttr(filled)}
       data-start={start ? true : undefined}
       data-end={end ? true : undefined}
       data-action={action ? true : undefined}
@@ -104,6 +108,8 @@ export interface OtpInputProps {
   /** 숫자만 (기본 true) */
   numeric?: boolean;
   invalid?: boolean;
+  /** false = 배경 없이 테두리만 (모든 상태). 기본 true */
+  filled?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
   'aria-label'?: string;
@@ -116,7 +122,7 @@ export interface OtpInputProps {
  * 입력하면 다음 칸, Backspace는 비우고 앞 칸, ← → 이동, 붙여넣기로 전체 채움. 다 채우면 onComplete.
  */
 export function OtpInput({
-  length = 6, value, defaultValue = '', onChange, onComplete, groupSize = 3, numeric = true, invalid, disabled, autoFocus,
+  length = 6, value, defaultValue = '', onChange, onComplete, groupSize = 3, numeric = true, invalid, filled, disabled, autoFocus,
   'aria-label': labelProp, 'aria-describedby': describedBy, className,
 }: OtpInputProps) {
   const t = useStrings();
@@ -184,7 +190,7 @@ export function OtpInput({
     );
   });
   return (
-    <div role="group" aria-label={label} className={cx('ult-otp', className)} data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
+    <div role="group" aria-label={label} className={cx('ult-otp', className)} data-invalid={invalid || undefined} data-disabled={disabled || undefined} data-fill={fillAttr(filled)}>
       {cells}
     </div>
   );

@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2026-11-15T04:33:27.180Z",
+  "exportedAt": "2026-11-26T23:19:32.030Z",
   "collections": {
     "lefa-colors": [
       {
@@ -21,16 +21,34 @@
         "value": "#151515"
       },
       {
+        "name": "black/75",
+        "type": "COLOR",
+        "web": "var(--lefa-black-75)",
+        "value": "#1a1a1a"
+      },
+      {
         "name": "black/70",
         "type": "COLOR",
         "web": "var(--lefa-black-70)",
         "value": "#1f1f1f"
       },
       {
+        "name": "black/65",
+        "type": "COLOR",
+        "web": "var(--lefa-black-65)",
+        "value": "#242424"
+      },
+      {
         "name": "black/60",
         "type": "COLOR",
         "web": "var(--lefa-black-60)",
         "value": "#2a2a2a"
+      },
+      {
+        "name": "black/55",
+        "type": "COLOR",
+        "web": "var(--lefa-black-55)",
+        "value": "#303030"
       },
       {
         "name": "black/50",
@@ -739,14 +757,14 @@
         "name": "color/bg/surface-1",
         "type": "COLOR",
         "web": "var(--color-bg-surface-1)",
-        "alias": "black/90",
+        "alias": "black/80",
         "aliasCollection": "lefa-colors"
       },
       {
         "name": "color/bg/surface-2",
         "type": "COLOR",
         "web": "var(--color-bg-surface-2)",
-        "alias": "black/80",
+        "alias": "black/75",
         "aliasCollection": "lefa-colors"
       },
       {
@@ -767,14 +785,14 @@
         "name": "color/border/subtle",
         "type": "COLOR",
         "web": "var(--color-border-subtle)",
-        "alias": "black/70",
+        "alias": "black/65",
         "aliasCollection": "lefa-colors"
       },
       {
         "name": "color/border/default",
         "type": "COLOR",
         "web": "var(--color-border-default)",
-        "alias": "black/50",
+        "alias": "black/60",
         "aliasCollection": "lefa-colors"
       },
       {
@@ -830,14 +848,14 @@
         "name": "color/state/hover",
         "type": "COLOR",
         "web": "var(--color-state-hover)",
-        "alias": "black/80",
+        "alias": "black/70",
         "aliasCollection": "lefa-colors"
       },
       {
         "name": "color/state/selected",
         "type": "COLOR",
         "web": "var(--color-state-selected)",
-        "alias": "black/70",
+        "alias": "black/65",
         "aliasCollection": "lefa-colors"
       },
       {
@@ -1005,14 +1023,21 @@
         "name": "color/bg/sidebar",
         "type": "COLOR",
         "web": "var(--color-bg-sidebar)",
-        "alias": "black/90",
+        "alias": "black/80",
         "aliasCollection": "lefa-colors"
       },
       {
         "name": "color/state/hover-raised",
         "type": "COLOR",
         "web": "var(--color-state-hover-raised)",
-        "alias": "black/70",
+        "alias": "black/65",
+        "aliasCollection": "lefa-colors"
+      },
+      {
+        "name": "color/border/hover",
+        "type": "COLOR",
+        "web": "var(--color-border-hover)",
+        "alias": "black/40",
         "aliasCollection": "lefa-colors"
       }
     ],
@@ -1086,7 +1111,7 @@
         "name": "color/border/default",
         "type": "COLOR",
         "web": "var(--color-border-default)",
-        "alias": "white/60",
+        "alias": "white/70",
         "aliasCollection": "lefa-colors"
       },
       {
@@ -1330,6 +1355,13 @@
         "type": "COLOR",
         "web": "var(--color-state-hover-raised)",
         "alias": "white/80",
+        "aliasCollection": "lefa-colors"
+      },
+      {
+        "name": "color/border/hover",
+        "type": "COLOR",
+        "web": "var(--color-border-hover)",
+        "alias": "white/50",
         "aliasCollection": "lefa-colors"
       }
     ]

@@ -1,5 +1,6 @@
 import { forwardRef, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { cx } from '../utils/cx';
+import { fillAttr } from '../primitives/Field';
 import { mergeRefs, useControllable } from '../utils/overlay';
 
 export interface DragValueProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange' | 'size' | 'prefix' | 'type'> {
@@ -21,6 +22,8 @@ export interface DragValueProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   /** sm 28 · md 32 (Input과 같음) */
   size?: 'sm' | 'md';
   invalid?: boolean;
+  /** false = 배경 없이 테두리만 (모든 상태). 기본 true */
+  filled?: boolean;
   /** 칸 폭 (기본 96) */
   width?: number | string;
 }
@@ -34,7 +37,7 @@ const decimalsOf = (n: number) => { const s = String(n); return s.includes('.') 
  */
 export const DragValue = forwardRef<HTMLInputElement, DragValueProps>(function DragValue(
   { value, defaultValue = 0, onChange, min = -Infinity, max = Infinity, step = 1, precision, speed = 4, prefix, suffix,
-    size = 'md', invalid, width = 96, disabled, className, style, onKeyDown, onBlur, onFocus, ...rest },
+    size = 'md', invalid, filled, width = 96, disabled, className, style, onKeyDown, onBlur, onFocus, ...rest },
   ref,
 ) {
   const [num, setNum] = useControllable<number>(value, defaultValue, onChange);
@@ -113,6 +116,7 @@ export const DragValue = forwardRef<HTMLInputElement, DragValueProps>(function D
       data-size={size}
       data-invalid={invalid || undefined}
       data-disabled={disabled || undefined}
+      data-fill={fillAttr(filled)}
       data-dragging={dragging || undefined}
       data-editing={editing || undefined}
       style={{ width, ...style }}
